@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
+import toast from "react-hot-toast";
 import {
   Search,
   Bell,
@@ -126,6 +127,10 @@ const pageTitles = {
   },
 };
 
+/* =========================================
+   LOAD NOTIFICATIONS
+========================================= */
+
 function loadNotifications() {
   try {
     const saved = localStorage.getItem("flowzen_notifications");
@@ -150,6 +155,67 @@ function loadNotifications() {
     return initialNotifications;
   }
 }
+
+/* =========================================
+   DELETE CONFIRMATION TOAST
+========================================= */
+
+function showDeleteConfirmation({
+  title,
+  description,
+  confirmLabel = "Delete",
+  onConfirm,
+}) {
+  toast.custom(
+    (t) => (
+      <div className="w-[min(360px,calc(100vw-32px))] rounded-2xl border border-[#3A3C5C] bg-[#191A30] p-4 shadow-2xl shadow-black/40">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
+            <Trash2 size={19} />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-bold text-white">{title}</h3>
+
+            <p className="mt-1 break-words text-xs leading-5 text-[#A2A6C0]">
+              {description}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => toast.dismiss(t.id)}
+            className="rounded-lg border border-[#343653] px-4 py-2.5 text-xs font-bold text-[#A2A6C0] transition hover:bg-[#292B48] hover:text-white"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              toast.dismiss(t.id);
+              onConfirm();
+            }}
+            className="flex items-center gap-2 rounded-lg bg-rose-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-600"
+          >
+            <Trash2 size={13} />
+            {confirmLabel}
+          </button>
+        </div>
+      </div>
+    ),
+    {
+      duration: Infinity,
+      position: "bottom-right",
+    },
+  );
+}
+
+/* =========================================
+   TOPBAR
+========================================= */
 
 function Topbar({ onMenuClick }) {
   const [search, setSearch] = useState("");
@@ -176,12 +242,21 @@ function Topbar({ onMenuClick }) {
     );
   }, [notifications, filter]);
 
+  /* Persist notifications */
+
   useEffect(() => {
-    localStorage.setItem(
-      "flowzen_notifications",
-      JSON.stringify(notifications),
-    );
+    try {
+      localStorage.setItem(
+        "flowzen_notifications",
+        JSON.stringify(notifications),
+      );
+    } catch (error) {
+      console.error("Unable to save notifications:", error);
+      toast.error("Unable to save notifications. Storage may be full.");
+    }
   }, [notifications]);
+
+  /* Outside click and keyboard shortcuts */
 
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -213,14 +288,22 @@ function Topbar({ onMenuClick }) {
     };
   }, []);
 
+  /* Mark all as read */
+
   const markAllAsRead = () => {
+    if (unreadCount === 0) return;
+
     setNotifications((current) =>
       current.map((item) => ({
         ...item,
         unread: false,
       })),
     );
+
+    toast.success("All notifications marked as read.");
   };
+
+  /* Mark one as read */
 
   const markAsRead = (id) => {
     setNotifications((current) =>
@@ -230,9 +313,26 @@ function Topbar({ onMenuClick }) {
     );
   };
 
+  /* Actual delete notification */
+
   const deleteNotification = (id) => {
     setNotifications((current) => current.filter((item) => item.id !== id));
+
+    toast.success("Notification deleted.");
   };
+
+  /* Request notification deletion */
+
+  const requestDeleteNotification = (notification) => {
+    showDeleteConfirmation({
+      title: "Delete notification?",
+      description: `Are you sure you want to delete "${notification.title}"? This action cannot be undone.`,
+      confirmLabel: "Delete",
+      onConfirm: () => deleteNotification(notification.id),
+    });
+  };
+
+  /* Open notification */
 
   const openNotification = (notification) => {
     markAsRead(notification.id);
@@ -240,9 +340,30 @@ function Topbar({ onMenuClick }) {
     navigate(notification.path);
   };
 
+  /* Actual clear all */
+
   const clearAll = () => {
     setNotifications([]);
+    setFilter("All");
+    toast.success("All notifications cleared.");
   };
+
+  /* Request clear all */
+
+  const requestClearAll = () => {
+    if (notifications.length === 0) return;
+
+    const count = notifications.length;
+
+    showDeleteConfirmation({
+      title: "Clear all notifications?",
+      description: `Are you sure you want to delete all ${count} notifications? This action cannot be undone.`,
+      confirmLabel: "Clear All",
+      onConfirm: clearAll,
+    });
+  };
+
+  /* Search */
 
   const handleSearch = (event) => {
     if (event.key !== "Enter") return;
@@ -281,6 +402,7 @@ function Topbar({ onMenuClick }) {
     <header className="sticky top-0 z-40 border-b border-[#292A45] bg-[#191A30]">
       <div className="flex h-[76px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
         {/* Left Section */}
+
         <div className="flex min-w-0 items-center gap-3 sm:gap-5">
           <button
             onClick={onMenuClick}
@@ -308,8 +430,10 @@ function Topbar({ onMenuClick }) {
         </div>
 
         {/* Right Section */}
+
         <div className="flex shrink-0 items-center gap-2 sm:gap-3">
           {/* Search */}
+
           <div className="hidden h-10 w-[210px] items-center gap-2 rounded-xl border border-[#343653] bg-[#262841] px-3 transition-all focus-within:border-violet-400/50 focus-within:bg-[#2B2D4B] focus-within:ring-4 focus-within:ring-violet-500/10 lg:flex xl:w-[260px]">
             <Search size={16} className="shrink-0 text-[#9A9DB8]" />
 
@@ -329,6 +453,7 @@ function Topbar({ onMenuClick }) {
           </div>
 
           {/* Date */}
+
           <div className="hidden h-10 items-center gap-2 rounded-xl border border-[#343653] bg-[#262841] px-3 text-xs font-semibold text-[#D4D6E6] transition hover:border-violet-400/40 sm:flex">
             <CalendarDays size={15} className="text-violet-300" />
             {today}
@@ -336,6 +461,7 @@ function Topbar({ onMenuClick }) {
           </div>
 
           {/* Notifications */}
+
           <div className="relative" ref={notificationRef}>
             <motion.button
               whileTap={{ scale: 0.92 }}
@@ -378,6 +504,7 @@ function Topbar({ onMenuClick }) {
                   className="absolute right-0 top-[54px] z-50 w-[min(390px,calc(100vw-24px))] overflow-hidden rounded-2xl border border-[#343653] bg-[#20213A] shadow-2xl shadow-black/40"
                 >
                   {/* Notification Header */}
+
                   <div className="relative overflow-hidden bg-gradient-to-br from-[#7547FF] via-[#6540E8] to-[#4930B5] px-5 pb-5 pt-5 text-white">
                     <div className="absolute -right-8 -top-12 h-36 w-36 rounded-full border-[20px] border-white/10" />
                     <div className="absolute -bottom-12 right-20 h-24 w-24 rounded-full bg-white/10 blur-xl" />
@@ -428,6 +555,7 @@ function Topbar({ onMenuClick }) {
                   </div>
 
                   {/* Filters */}
+
                   <div className="flex items-center justify-between border-b border-[#343653] px-4 py-3">
                     <div className="flex items-center gap-1 rounded-lg bg-[#17182D] p-1">
                       {["All", "Unread"].map((item) => (
@@ -446,7 +574,7 @@ function Topbar({ onMenuClick }) {
                     </div>
 
                     <button
-                      onClick={clearAll}
+                      onClick={requestClearAll}
                       disabled={notifications.length === 0}
                       className="flex items-center gap-1 text-[10px] font-semibold text-[#969AB5] transition hover:text-rose-300 disabled:opacity-40"
                     >
@@ -456,6 +584,7 @@ function Topbar({ onMenuClick }) {
                   </div>
 
                   {/* Notification List */}
+
                   <div className="max-h-[390px] overflow-y-auto p-2">
                     {filteredNotifications.length === 0 ? (
                       <div className="flex flex-col items-center justify-center px-5 py-12 text-center">
@@ -547,7 +676,7 @@ function Topbar({ onMenuClick }) {
                               )}
 
                               <button
-                                onClick={() => deleteNotification(item.id)}
+                                onClick={() => requestDeleteNotification(item)}
                                 title="Delete notification"
                                 aria-label="Delete notification"
                                 className="flex h-7 w-7 items-center justify-center rounded-lg text-[#777C9A] opacity-100 transition hover:bg-rose-500/15 hover:text-rose-300 sm:opacity-0 sm:group-hover:opacity-100"
@@ -562,6 +691,7 @@ function Topbar({ onMenuClick }) {
                   </div>
 
                   {/* Footer */}
+
                   <div className="flex items-center justify-between border-t border-[#343653] bg-[#1B1C32] px-4 py-3">
                     <span className="text-[10px] font-medium text-[#8589A8]">
                       FLOWZEN notification center
@@ -585,6 +715,7 @@ function Topbar({ onMenuClick }) {
           </div>
 
           {/* Profile */}
+
           <button
             onClick={() => navigate("/settings")}
             className="hidden h-10 w-10 items-center justify-center rounded-xl border border-violet-300/20 bg-gradient-to-br from-[#865BFF] to-[#5936D9] text-xs font-extrabold text-white shadow-lg shadow-violet-900/30 transition hover:scale-105 hover:shadow-violet-500/30 sm:flex"

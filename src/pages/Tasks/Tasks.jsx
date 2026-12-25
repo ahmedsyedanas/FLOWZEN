@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import {
   Plus,
   Search,
@@ -13,7 +14,6 @@ import {
   ListTodo,
   LayoutGrid,
   X,
-  Flag,
   UserRound,
   FolderKanban,
   Trash2,
@@ -198,7 +198,11 @@ function TaskCard({ task, projects, onMove, onDelete }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   return (
-    <article className="group rounded-2xl border border-[#292A45] bg-[#191A30] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[#51447D] hover:bg-[#1D1E37] hover:shadow-[0_12px_30px_rgba(0,0,0,0.2)]">
+    <article
+      className={`group relative rounded-2xl border border-[#292A45] bg-[#191A30] p-4 transition duration-200 hover:-translate-y-0.5 hover:border-[#51447D] hover:bg-[#1D1E37] hover:shadow-[0_12px_30px_rgba(0,0,0,0.2)] ${
+        menuOpen ? "z-30" : "z-0"
+      }`}
+    >
       <div className="mb-3 flex items-start justify-between gap-2">
         <span
           className={`rounded-lg border px-2.5 py-1 text-[10px] font-bold ${
@@ -224,7 +228,8 @@ function TaskCard({ task, projects, onMove, onDelete }) {
                 className="fixed inset-0 z-10 cursor-default"
                 onClick={() => setMenuOpen(false)}
               />
-              <div className="absolute right-0 top-9 z-20 w-44 rounded-xl border border-[#3A3C5B] bg-[#22243D] p-1.5 shadow-2xl">
+
+              <div className="absolute right-0 top-9 z-20 max-h-64 w-48 overflow-y-auto rounded-xl border border-[#3A3C5B] bg-[#22243D] p-1.5 shadow-2xl">
                 {columns
                   .filter((column) => column.title !== task.status)
                   .map((column) => (
@@ -320,7 +325,7 @@ function Tasks() {
             (task) =>
               task.projectId === project.id || task.project === project.name,
           )
-          .map(({ projectId, project, ...task }) => ({
+          .map(({ projectId, project: taskProject, ...task }) => ({
             ...task,
             project: project.name,
           }));
@@ -355,6 +360,7 @@ function Tasks() {
       setProjects(updatedProjects);
     } catch (error) {
       console.error("Could not save FLOWZEN task data:", error);
+      toast.error("Unable to save task changes. Storage may be full.");
     }
   }, [tasks]);
 
@@ -367,7 +373,6 @@ function Tasks() {
 
   const projectNames = useMemo(() => {
     const names = projects.map((project) => project.name).filter(Boolean);
-
     const taskNames = tasks.map((task) => task.project).filter(Boolean);
 
     return [...new Set([...names, ...taskNames])];
@@ -409,6 +414,10 @@ function Tasks() {
   ).length;
 
   const moveTask = (id, status) => {
+    const currentTask = tasks.find((task) => task.id === id);
+
+    if (!currentTask || currentTask.status === status) return;
+
     setTasks((current) =>
       current.map((task) =>
         task.id === id
@@ -416,16 +425,83 @@ function Tasks() {
           : task,
       ),
     );
+
+    toast.success(`Task moved to ${status}.`);
   };
 
   const deleteTask = (id) => {
+    const taskToDelete = tasks.find((task) => task.id === id);
+
+    if (!taskToDelete) return;
+
     setTasks((current) => current.filter((task) => task.id !== id));
+
+    toast.success("Task deleted successfully.");
+  };
+
+  const requestDeleteTask = (id) => {
+    const taskToDelete = tasks.find((task) => task.id === id);
+
+    if (!taskToDelete) return;
+
+    toast.custom(
+      (t) => (
+        <div className="w-[min(360px,calc(100vw-32px))] rounded-2xl border border-[#3A3C5C] bg-[#191A30] p-4 shadow-2xl shadow-black/40">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
+              <Trash2 size={19} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-bold text-white">Delete task?</h3>
+
+              <p className="mt-1 break-words text-xs leading-5 text-[#A2A6C0]">
+                Are you sure you want to delete{" "}
+                <span className="font-bold text-white">
+                  {taskToDelete.title}
+                </span>
+                ? This action cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => toast.dismiss(t.id)}
+              className="rounded-lg border border-[#343653] px-4 py-2.5 text-xs font-bold text-[#A2A6C0] transition hover:bg-[#292B48] hover:text-white"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                toast.dismiss(t.id);
+                deleteTask(id);
+              }}
+              className="flex items-center gap-2 rounded-lg bg-rose-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-600"
+            >
+              <Trash2 size={13} />
+              Delete
+            </button>
+          </div>
+        </div>
+      ),
+      {
+        duration: Infinity,
+        position: "bottom-right",
+      },
+    );
   };
 
   const addTask = (event) => {
     event.preventDefault();
 
-    if (!newTask.title.trim()) return;
+    if (!newTask.title.trim()) {
+      toast.error("Please enter a task title.");
+      return;
+    }
 
     const matchingProject = projects.find(
       (project) => project.name === newTask.project,
@@ -454,6 +530,7 @@ function Tasks() {
     });
 
     setShowModal(false);
+    toast.success("Task created successfully.");
   };
 
   const openCreateModal = (status = "To Do") => {
@@ -468,7 +545,6 @@ function Tasks() {
 
   return (
     <div className="mx-auto max-w-[1500px] space-y-7 pb-10 text-[#F4F4FB]">
-      {/* Header */}
       <section className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
         <div>
           <div className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-[1.7px] text-[#9296B5]">
@@ -495,7 +571,6 @@ function Tasks() {
         </button>
       </section>
 
-      {/* Stats */}
       <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {[
           {
@@ -561,7 +636,6 @@ function Tasks() {
         })}
       </section>
 
-      {/* Filters */}
       <section className="flex flex-col justify-between gap-3 rounded-2xl border border-[#292A45] bg-[#191A30] p-4 sm:flex-row sm:items-center">
         <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-[#343653] bg-[#22243D] px-3 sm:max-w-sm">
           <Search size={16} className="shrink-0 text-[#777C9D]" />
@@ -571,6 +645,7 @@ function Tasks() {
             placeholder="Search tasks or projects..."
             className="w-full bg-transparent text-xs text-white outline-none placeholder:text-[#777C9D]"
           />
+
           {search && (
             <button
               onClick={() => setSearch("")}
@@ -625,7 +700,6 @@ function Tasks() {
         </div>
       </section>
 
-      {/* Board View */}
       {view === "board" ? (
         <section className="grid items-start gap-5 md:grid-cols-2 2xl:grid-cols-4">
           {columns.map((column) => {
@@ -667,7 +741,7 @@ function Tasks() {
                         task={task}
                         projects={projects}
                         onMove={moveTask}
-                        onDelete={deleteTask}
+                        onDelete={requestDeleteTask}
                       />
                     ))
                   ) : (
@@ -689,7 +763,6 @@ function Tasks() {
           })}
         </section>
       ) : (
-        /* List View */
         <section className="overflow-hidden rounded-2xl border border-[#292A45] bg-[#191A30]">
           <div className="hidden grid-cols-[2fr_1fr_1fr_1fr_130px] gap-4 border-b border-[#292A45] bg-[#1D1E37] px-5 py-4 text-[10px] font-bold uppercase tracking-wider text-[#777C9D] md:grid">
             <span>Task</span>
@@ -761,7 +834,6 @@ function Tasks() {
         </section>
       )}
 
-      {/* Create Task Modal */}
       {showModal && (
         <div
           className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"

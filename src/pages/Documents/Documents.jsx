@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import toast from "react-hot-toast";
 import {
   Search,
   Plus,
@@ -21,13 +22,10 @@ import {
   SlidersHorizontal,
   HardDrive,
   Clock3,
-  CheckCircle2,
   ChevronRight,
   ArrowUpDown,
-  ExternalLink,
   FolderOpen,
   BriefcaseBusiness,
-  FileUp,
   AlertCircle,
 } from "lucide-react";
 
@@ -104,11 +102,19 @@ const formatSize = (bytes = 0) => {
 const getFileType = (fileName = "") => {
   const extension = fileName.split(".").pop().toLowerCase();
 
-  if (["pdf"].includes(extension)) return "pdf";
-  if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(extension))
+  if (extension === "pdf") return "pdf";
+
+  if (["png", "jpg", "jpeg", "gif", "webp", "svg"].includes(extension)) {
     return "image";
-  if (["xls", "xlsx", "csv"].includes(extension)) return "spreadsheet";
-  if (["zip", "rar", "7z"].includes(extension)) return "archive";
+  }
+
+  if (["xls", "xlsx", "csv"].includes(extension)) {
+    return "spreadsheet";
+  }
+
+  if (["zip", "rar", "7z"].includes(extension)) {
+    return "archive";
+  }
 
   return "file";
 };
@@ -123,6 +129,7 @@ const getFileIcon = (type, size = 21) => {
   };
 
   const Icon = icons[type] || File;
+
   return <Icon size={size} />;
 };
 
@@ -153,6 +160,7 @@ function Documents() {
   const [documents, setDocuments] = useState(() =>
     readStorage(STORAGE_KEY, initialDocuments),
   );
+
   const [folders, setFolders] = useState(() =>
     readStorage(FOLDER_KEY, initialFolders),
   );
@@ -176,8 +184,6 @@ function Documents() {
 
   const [previewDocument, setPreviewDocument] = useState(null);
   const [menuDocument, setMenuDocument] = useState(null);
-  const [showUploadMenu, setShowUploadMenu] = useState(false);
-  const [notification, setNotification] = useState("");
   const [storageError, setStorageError] = useState("");
 
   useEffect(() => {
@@ -186,18 +192,18 @@ function Documents() {
       setStorageError("");
     } catch {
       setStorageError("Storage limit reached. Try removing some large files.");
+      toast.error("Unable to save documents. Browser storage may be full.");
     }
   }, [documents]);
 
   useEffect(() => {
-    localStorage.setItem(FOLDER_KEY, JSON.stringify(folders));
+    try {
+      localStorage.setItem(FOLDER_KEY, JSON.stringify(folders));
+    } catch {
+      setStorageError("Unable to save folder changes.");
+      toast.error("Unable to save folder changes.");
+    }
   }, [folders]);
-
-  useEffect(() => {
-    if (!notification) return;
-    const timer = setTimeout(() => setNotification(""), 3000);
-    return () => clearTimeout(timer);
-  }, [notification]);
 
   const filteredDocuments = useMemo(() => {
     let result = [...documents];
@@ -229,8 +235,14 @@ function Documents() {
     }
 
     result.sort((a, b) => {
-      if (sortBy === "name") return a.name.localeCompare(b.name);
-      if (sortBy === "size") return b.size - a.size;
+      if (sortBy === "name") {
+        return a.name.localeCompare(b.name);
+      }
+
+      if (sortBy === "size") {
+        return b.size - a.size;
+      }
+
       return new Date(b.uploadedAt) - new Date(a.uploadedAt);
     });
 
@@ -255,6 +267,68 @@ function Documents() {
     return new Date(date).toLocaleDateString();
   };
 
+  // Custom confirmation toast
+  const showDeleteConfirmation = ({ title, description, onConfirm }) => {
+    toast.custom(
+      (t) => (
+        <div
+          className={`pointer-events-auto w-[min(370px,calc(100vw-32px))] rounded-2xl border border-[#454563] bg-[#20213A] p-4 shadow-[0_15px_50px_rgba(0,0,0,0.45)] transition-all ${
+            t.visible ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FF6B6B]/10 text-[#FF8585]">
+              <Trash2 size={18} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h4 className="text-sm font-bold text-white">{title}</h4>
+
+              <p className="mt-1 text-[11px] leading-relaxed text-[#A5AAC5]">
+                {description}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => toast.dismiss(t.id)}
+              className="rounded-lg p-1 text-[#9298B5] transition hover:bg-[#363653] hover:text-white"
+              aria-label="Close confirmation"
+            >
+              <X size={16} />
+            </button>
+          </div>
+
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => toast.dismiss(t.id)}
+              className="h-9 rounded-lg border border-[#454563] px-4 text-[11px] font-semibold text-[#C4C8DE] transition hover:bg-[#30314E]"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                toast.dismiss(t.id);
+                onConfirm();
+              }}
+              className="flex h-9 items-center gap-2 rounded-lg bg-[#E34F5F] px-4 text-[11px] font-bold text-white transition hover:bg-[#F05D6C]"
+            >
+              <Trash2 size={13} />
+              Delete
+            </button>
+          </div>
+        </div>
+      ),
+      {
+        duration: Infinity,
+        position: "bottom-right",
+      },
+    );
+  };
+
   const handleUpload = async (event) => {
     const files = Array.from(event.target.files || []);
 
@@ -264,7 +338,7 @@ function Documents() {
     const validFiles = files.filter((file) => file.size <= maxSize);
 
     if (validFiles.length !== files.length) {
-      setNotification("Some files exceeded the 10 MB limit.");
+      toast.error("Some files exceeded the 10 MB upload limit.");
     }
 
     const uploaded = await Promise.all(
@@ -291,6 +365,7 @@ function Documents() {
             };
 
             reader.onerror = () => resolve(null);
+
             reader.readAsDataURL(file);
           }),
       ),
@@ -300,7 +375,14 @@ function Documents() {
 
     if (successful.length) {
       setDocuments((prev) => [...successful, ...prev]);
-      setNotification(`${successful.length} file(s) uploaded successfully.`);
+
+      toast.success(
+        `${successful.length} file${successful.length > 1 ? "s" : ""} uploaded successfully.`,
+      );
+    }
+
+    if (validFiles.length && successful.length === 0) {
+      toast.error("Unable to read the selected files.");
     }
 
     event.target.value = "";
@@ -309,14 +391,17 @@ function Documents() {
   const createFolder = (event) => {
     event.preventDefault();
 
-    if (!folderName.trim()) return;
+    if (!folderName.trim()) {
+      toast.error("Please enter a folder name.");
+      return;
+    }
 
     const exists = folders.some(
       (folder) => folder.name.toLowerCase() === folderName.trim().toLowerCase(),
     );
 
     if (exists) {
-      setNotification("A folder with this name already exists.");
+      toast.error("A folder with this name already exists.");
       return;
     }
 
@@ -330,7 +415,8 @@ function Documents() {
     setFolderName("");
     setShowFolderModal(false);
     setActiveFolder(newFolder.id);
-    setNotification("Folder created successfully.");
+
+    toast.success("Folder created successfully.");
   };
 
   const openEditModal = (doc) => {
@@ -344,7 +430,10 @@ function Documents() {
   const saveDocumentChanges = (event) => {
     event.preventDefault();
 
-    if (!documentName.trim()) return;
+    if (!documentName.trim() || !editingDocument) {
+      toast.error("Please enter a valid document name.");
+      return;
+    }
 
     setDocuments((prev) =>
       prev.map((doc) =>
@@ -360,29 +449,34 @@ function Documents() {
     );
 
     setEditingDocument(null);
-    setNotification("Document updated successfully.");
+    toast.success("Document updated successfully.");
   };
 
   const deleteDocument = (id) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this document?",
-    );
+    const doc = documents.find((item) => item.id === id);
 
-    if (!confirmed) return;
+    if (!doc) return;
 
-    setDocuments((prev) => prev.filter((doc) => doc.id !== id));
+    setDocuments((prev) => prev.filter((item) => item.id !== id));
+
     setMenuDocument(null);
-    setPreviewDocument(null);
-    setNotification("Document deleted.");
+
+    setPreviewDocument((current) => (current?.id === id ? null : current));
+
+    toast.success("Document deleted successfully.");
+  };
+
+  const requestDeleteDocument = (doc) => {
+    setMenuDocument(null);
+
+    showDeleteConfirmation({
+      title: "Delete document?",
+      description: `"${doc.name}" will be permanently removed from your workspace.`,
+      onConfirm: () => deleteDocument(doc.id),
+    });
   };
 
   const deleteFolder = (folder) => {
-    const confirmed = window.confirm(
-      `Delete "${folder.name}"? Documents inside will become uncategorized.`,
-    );
-
-    if (!confirmed) return;
-
     setFolders((prev) => prev.filter((item) => item.id !== folder.id));
 
     setDocuments((prev) =>
@@ -391,22 +485,37 @@ function Documents() {
       ),
     );
 
-    if (activeFolder === folder.id) setActiveFolder("all");
-    setNotification("Folder deleted.");
+    if (activeFolder === folder.id) {
+      setActiveFolder("all");
+    }
+
+    toast.success("Folder deleted. Its documents are now uncategorized.");
+  };
+
+  const requestDeleteFolder = (folder) => {
+    showDeleteConfirmation({
+      title: "Delete folder?",
+      description: `"${folder.name}" will be deleted. Documents inside will become uncategorized.`,
+      onConfirm: () => deleteFolder(folder),
+    });
   };
 
   const downloadDocument = (doc) => {
     if (!doc.data) {
-      setNotification("This sample file has no downloadable content.");
+      toast.error("This sample file has no downloadable content.");
       return;
     }
 
     const link = document.createElement("a");
+
     link.href = doc.data;
     link.download = doc.name;
+
     document.body.appendChild(link);
     link.click();
     link.remove();
+
+    toast.success("Download started.");
   };
 
   const openPreview = (doc) => {
@@ -425,7 +534,150 @@ function Documents() {
         : getFolderName(activeFolder);
 
   return (
-    <div className="space-y-7 pb-10 text-[#F4F4FB]">
+    <div className="flowzen-documents space-y-7 pb-10 text-[#F4F4FB]">
+      <style>{`
+        .flowzen-documents {
+          color: var(--text-primary);
+        }
+
+        .flowzen-documents .doc-panel {
+          background: var(--card-bg);
+          border-color: var(--border-color);
+        }
+
+        .flowzen-documents .doc-surface {
+          background: var(--input-bg);
+          border-color: var(--border-color);
+        }
+
+        .flowzen-documents .doc-primary {
+          color: var(--text-primary);
+        }
+
+        .flowzen-documents .doc-secondary {
+          color: var(--text-secondary);
+        }
+
+        .flowzen-documents .doc-muted {
+          color: var(--text-muted);
+        }
+
+        .flowzen-documents .doc-hover:hover {
+          background: var(--card-hover);
+        }
+
+        .flowzen-documents input,
+        .flowzen-documents select {
+          color-scheme: inherit;
+        }
+
+        [data-theme="light"] .flowzen-documents {
+          color: var(--text-primary);
+        }
+
+        [data-theme="light"] .flowzen-documents [class~="bg-[#191A30]"],
+        [data-theme="light"] .flowzen-documents [class~="bg-[#1D1E35]"] {
+          background-color: var(--card-bg) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents [class~="bg-[#20213A]"],
+        [data-theme="light"] .flowzen-documents [class~="bg-[#22243D]"],
+        [data-theme="light"] .flowzen-documents [class~="bg-[#252640]"],
+        [data-theme="light"] .flowzen-documents [class~="bg-[#292943]"] {
+          background-color: var(--input-bg) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents [class~="bg-[#151629]"] {
+          background-color: var(--app-bg) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents [class~="border-[#292A45]"],
+        [data-theme="light"] .flowzen-documents [class~="border-[#30314E]"],
+        [data-theme="light"] .flowzen-documents [class~="border-[#343451]"],
+        [data-theme="light"] .flowzen-documents [class~="border-[#393957]"],
+        [data-theme="light"] .flowzen-documents [class~="border-[#41415D]"],
+        [data-theme="light"] .flowzen-documents [class~="border-[#454563]"] {
+          border-color: var(--border-color) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents [class~="text-white"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#F4F4FB]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#D8D9EA]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#D1D3E5]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#C4C8DE]"] {
+          color: var(--text-primary) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents [class~="text-[#A5AAC5]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#AEB3CD]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#B7BCD3]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#9298B5]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#9A9FBD]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#A0A5C0]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#858BA9]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#777D9C]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#8F95B2]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#9EA4C0]"],
+        [data-theme="light"] .flowzen-documents [class~="text-[#9DA3BE]"] {
+          color: var(--text-secondary) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents input,
+        [data-theme="light"] .flowzen-documents select {
+          background-color: var(--input-bg) !important;
+          border-color: var(--border-color) !important;
+          color: var(--text-primary) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents input::placeholder {
+          color: var(--text-muted) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents option {
+          background: var(--card-bg);
+          color: var(--text-primary);
+        }
+
+        [data-theme="light"] .flowzen-documents [class~="hover:bg-[#252640]"]:hover,
+        [data-theme="light"] .flowzen-documents [class~="hover:bg-[#22243D]"]:hover,
+        [data-theme="light"] .flowzen-documents [class~="hover:bg-[#30314E]"]:hover,
+        [data-theme="light"] .flowzen-documents [class~="hover:bg-[#363653]"]:hover,
+        [data-theme="light"] .flowzen-documents [class~="hover:bg-[#3A3857]"]:hover {
+          background-color: var(--card-hover) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents [class~="border-t"],
+        [data-theme="light"] .flowzen-documents [class~="border-b"] {
+          border-color: var(--border-color);
+        }
+
+        [data-theme="light"] .flowzen-documents button[class*="bg-gradient"],
+        [data-theme="light"] .flowzen-documents button[class~="bg-[#7547FF]"],
+        [data-theme="light"] .flowzen-documents button[class~="bg-[#855EFF]"] {
+          color: #FFFFFF !important;
+        }
+
+        [data-theme="light"] .flowzen-documents [class~="bg-black/70"],
+        [data-theme="light"] .flowzen-documents [class~="bg-black/80"] {
+          background-color: rgba(15, 17, 35, 0.62) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents [class~="border-dashed"] {
+          border-color: var(--border-color) !important;
+        }
+
+        [data-theme="light"] .flowzen-documents table tbody tr:hover {
+          background-color: var(--card-hover);
+        }
+
+        .flowzen-documents button:focus-visible,
+        .flowzen-documents input:focus-visible,
+        .flowzen-documents select:focus-visible {
+          outline: 2px solid #805AFF;
+          outline-offset: 2px;
+        }
+      `}</style>
+
       {/* Header */}
       <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
         <div>
@@ -471,7 +723,7 @@ function Documents() {
         </div>
       </div>
 
-      {/* Storage warning */}
+      {/* Storage Warning */}
       {storageError && (
         <div className="flex items-center gap-2 rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 p-3 text-xs text-[#FBBF24]">
           <AlertCircle size={16} />
@@ -522,6 +774,7 @@ function Documents() {
                 <p className="text-xs font-semibold text-[#A5AAC5]">
                   {stat.label}
                 </p>
+
                 <div
                   className="flex h-10 w-10 items-center justify-center rounded-xl"
                   style={{
@@ -551,6 +804,7 @@ function Documents() {
             <h3 className="text-[11px] font-extrabold uppercase tracking-[1.5px] text-[#A5AAC5]">
               File Library
             </h3>
+
             <FolderOpen size={16} className="text-[#A78BFA]" />
           </div>
 
@@ -585,6 +839,7 @@ function Documents() {
             <h3 className="text-[10px] font-extrabold uppercase tracking-[1.4px] text-[#9298B5]">
               My Folders
             </h3>
+
             <button
               onClick={() => setShowFolderModal(true)}
               className="rounded-md p-1 text-[#9298B5] transition hover:bg-[#30304D] hover:text-white"
@@ -613,6 +868,7 @@ function Documents() {
                     style={{ color: folder.color }}
                     fill={`${folder.color}25`}
                   />
+
                   <span
                     className={`min-w-0 flex-1 truncate text-[11px] font-semibold ${
                       activeFolder === folder.id
@@ -622,15 +878,17 @@ function Documents() {
                   >
                     {folder.name}
                   </span>
+
                   <span className="text-[9px] text-[#858BA9]">
                     {folderCount(folder.id)}
                   </span>
                 </button>
 
                 <button
-                  onClick={() => deleteFolder(folder)}
+                  type="button"
+                  onClick={() => requestDeleteFolder(folder)}
                   title="Delete folder"
-                  className="rounded-md p-1 text-[#777D9C] opacity-0 transition hover:bg-[#FF6B6B]/10 hover:text-[#FF8585] group-hover:opacity-100"
+                  className="rounded-md p-1 text-[#777D9C] opacity-100 transition hover:bg-[#FF6B6B]/10 hover:text-[#FF8585] sm:opacity-0 sm:group-hover:opacity-100"
                 >
                   <Trash2 size={13} />
                 </button>
@@ -649,6 +907,7 @@ function Documents() {
               <span className="text-[10px] font-bold text-[#D1D3E5]">
                 Browser Storage
               </span>
+
               <HardDrive size={15} className="text-[#A78BFA]" />
             </div>
 
@@ -656,7 +915,10 @@ function Documents() {
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[#7547FF] to-[#A78BFA]"
                 style={{
-                  width: `${Math.min((totalSize / (50 * 1024 * 1024)) * 100, 100)}%`,
+                  width: `${Math.min(
+                    (totalSize / (50 * 1024 * 1024)) * 100,
+                    100,
+                  )}%`,
                 }}
               />
             </div>
@@ -669,13 +931,13 @@ function Documents() {
 
         {/* File Content */}
         <section className="min-w-0 rounded-2xl border border-[#292A45] bg-[#191A30] p-4 sm:p-5">
-          {/* Toolbar */}
           <div className="mb-5 flex flex-col gap-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="text-lg font-extrabold text-white">
                   {pageTitle}
                 </h2>
+
                 <p className="mt-1 text-[10px] text-[#9298B5]">
                   {filteredDocuments.length} files found
                 </p>
@@ -714,6 +976,7 @@ function Documents() {
                   size={16}
                   className="absolute left-3 top-1/2 -translate-y-1/2 text-[#858BA9]"
                 />
+
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -728,6 +991,7 @@ function Documents() {
                     size={14}
                     className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9DA3BE]"
                   />
+
                   <select
                     value={typeFilter}
                     onChange={(e) => setTypeFilter(e.target.value)}
@@ -747,6 +1011,7 @@ function Documents() {
                     size={14}
                     className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#9DA3BE]"
                   />
+
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value)}
@@ -761,14 +1026,15 @@ function Documents() {
             </div>
           </div>
 
-          {/* Files */}
           {filteredDocuments.length > 0 ? (
             view === "grid" ? (
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 2xl:grid-cols-3">
                 {filteredDocuments.map((doc) => (
                   <div
                     key={doc.id}
-                    className="group relative min-w-0 rounded-2xl border border-[#30314E] bg-[#20213A] p-4 transition hover:-translate-y-1 hover:border-[#6550A5] hover:bg-[#252640]"
+                    className={`group relative min-w-0 rounded-2xl border border-[#30314E] bg-[#20213A] p-4 transition hover:-translate-y-1 hover:border-[#6550A5] hover:bg-[#252640] ${
+                      menuDocument === doc.id ? "z-40" : "z-0"
+                    }`}
                   >
                     <div className="mb-4 flex items-start justify-between">
                       <div
@@ -777,43 +1043,58 @@ function Documents() {
                         {getFileIcon(doc.type, 22)}
                       </div>
 
-                      <div className="relative">
+                      <div className="relative z-50">
                         <button
+                          type="button"
                           onClick={() =>
                             setMenuDocument(
                               menuDocument === doc.id ? null : doc.id,
                             )
                           }
                           className="rounded-lg p-2 text-[#8F95B2] transition hover:bg-[#363653] hover:text-white"
+                          aria-label="Document actions"
                         >
                           <MoreHorizontal size={18} />
                         </button>
 
                         {menuDocument === doc.id && (
-                          <div className="absolute right-0 top-9 z-30 w-40 rounded-xl border border-[#454563] bg-[#292943] p-1.5 shadow-2xl">
+                          <div className="absolute right-0 top-10 z-[80] w-44 overflow-hidden rounded-xl border border-[#454563] bg-[#292943] p-1.5 shadow-[0_12px_35px_rgba(0,0,0,0.45)]">
                             <button
+                              type="button"
                               onClick={() => openPreview(doc)}
-                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[11px] text-[#D1D3E5] hover:bg-[#3A3857] hover:text-white"
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[11px] text-[#D1D3E5] transition hover:bg-[#3A3857] hover:text-white"
                             >
-                              <Eye size={14} /> Preview
+                              <Eye size={14} />
+                              Preview
                             </button>
+
                             <button
+                              type="button"
                               onClick={() => downloadDocument(doc)}
-                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[11px] text-[#D1D3E5] hover:bg-[#3A3857] hover:text-white"
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[11px] text-[#D1D3E5] transition hover:bg-[#3A3857] hover:text-white"
                             >
-                              <Download size={14} /> Download
+                              <Download size={14} />
+                              Download
                             </button>
+
                             <button
+                              type="button"
                               onClick={() => openEditModal(doc)}
-                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[11px] text-[#D1D3E5] hover:bg-[#3A3857] hover:text-white"
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[11px] text-[#D1D3E5] transition hover:bg-[#3A3857] hover:text-white"
                             >
-                              <Pencil size={14} /> Edit Details
+                              <Pencil size={14} />
+                              Edit Details
                             </button>
+
+                            <div className="my-1 border-t border-[#454563]" />
+
                             <button
-                              onClick={() => deleteDocument(doc.id)}
-                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[11px] text-[#FF8585] hover:bg-[#FF6B6B]/10"
+                              type="button"
+                              onClick={() => requestDeleteDocument(doc)}
+                              className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-[11px] font-semibold text-[#FF8585] transition hover:bg-[#FF6B6B]/10"
                             >
-                              <Trash2 size={14} /> Delete
+                              <Trash2 size={14} />
+                              Delete
                             </button>
                           </div>
                         )}
@@ -821,6 +1102,7 @@ function Documents() {
                     </div>
 
                     <button
+                      type="button"
                       onClick={() => openPreview(doc)}
                       className="block w-full min-w-0 text-left"
                     >
@@ -838,6 +1120,7 @@ function Documents() {
                     <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#343451] pt-3">
                       <div className="flex min-w-0 items-center gap-2">
                         <Folder size={13} className="shrink-0 text-[#A78BFA]" />
+
                         <span className="truncate text-[9px] text-[#AEB3CD]">
                           {getFolderName(doc.folderId)}
                         </span>
@@ -878,6 +1161,7 @@ function Documents() {
                       >
                         <td className="px-3 py-4">
                           <button
+                            type="button"
                             onClick={() => openPreview(doc)}
                             className="flex items-center gap-3 text-left"
                           >
@@ -886,6 +1170,7 @@ function Documents() {
                             >
                               {getFileIcon(doc.type, 18)}
                             </div>
+
                             <span className="max-w-[230px] truncate text-xs font-semibold text-white">
                               {doc.name}
                             </span>
@@ -907,28 +1192,35 @@ function Documents() {
                         <td className="px-3 py-4">
                           <div className="flex justify-end gap-1">
                             <button
+                              type="button"
                               onClick={() => openPreview(doc)}
                               className="rounded-lg p-2 text-[#A5AAC5] hover:bg-[#363653] hover:text-white"
                               title="Preview"
                             >
                               <Eye size={15} />
                             </button>
+
                             <button
+                              type="button"
                               onClick={() => downloadDocument(doc)}
                               className="rounded-lg p-2 text-[#A5AAC5] hover:bg-[#363653] hover:text-white"
                               title="Download"
                             >
                               <Download size={15} />
                             </button>
+
                             <button
+                              type="button"
                               onClick={() => openEditModal(doc)}
                               className="rounded-lg p-2 text-[#A5AAC5] hover:bg-[#363653] hover:text-white"
                               title="Edit"
                             >
                               <Pencil size={15} />
                             </button>
+
                             <button
-                              onClick={() => deleteDocument(doc.id)}
+                              type="button"
+                              onClick={() => requestDeleteDocument(doc)}
                               className="rounded-lg p-2 text-[#FF8585] hover:bg-[#FF6B6B]/10"
                               title="Delete"
                             >
@@ -957,6 +1249,7 @@ function Documents() {
               </p>
 
               <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="mt-5 flex h-10 items-center gap-2 rounded-xl bg-[#7547FF] px-4 text-[11px] font-bold text-white transition hover:bg-[#855EFF]"
               >
@@ -980,6 +1273,7 @@ function Documents() {
                 <h3 className="text-lg font-extrabold text-white">
                   Create Folder
                 </h3>
+
                 <p className="mt-1 text-[11px] text-[#9298B5]">
                   Organize your workspace documents.
                 </p>
@@ -997,6 +1291,7 @@ function Documents() {
             <label className="mb-2 block text-[11px] font-bold text-[#C4C8DE]">
               Folder Name
             </label>
+
             <input
               autoFocus
               value={folderName}
@@ -1041,6 +1336,7 @@ function Documents() {
               >
                 Cancel
               </button>
+
               <button
                 type="submit"
                 className="h-10 rounded-xl bg-[#7547FF] px-5 text-xs font-bold text-white hover:bg-[#855EFF]"
@@ -1063,6 +1359,7 @@ function Documents() {
               <h3 className="text-lg font-extrabold text-white">
                 Edit Document
               </h3>
+
               <button
                 type="button"
                 onClick={() => setEditingDocument(null)}
@@ -1075,6 +1372,7 @@ function Documents() {
             <label className="mb-2 block text-[11px] font-bold text-[#C4C8DE]">
               File Name
             </label>
+
             <input
               value={documentName}
               onChange={(e) => setDocumentName(e.target.value)}
@@ -1085,12 +1383,14 @@ function Documents() {
             <label className="mb-2 mt-5 block text-[11px] font-bold text-[#C4C8DE]">
               Folder
             </label>
+
             <select
               value={documentFolder}
               onChange={(e) => setDocumentFolder(e.target.value)}
               className="h-11 w-full rounded-xl border border-[#393957] bg-[#252640] px-3 text-xs text-white outline-none focus:border-[#805AFF]"
             >
               <option value="">Uncategorized</option>
+
               {folders.map((folder) => (
                 <option key={folder.id} value={folder.id}>
                   {folder.name}
@@ -1101,12 +1401,14 @@ function Documents() {
             <label className="mb-2 mt-5 block text-[11px] font-bold text-[#C4C8DE]">
               Associated Project
             </label>
+
             <select
               value={documentProject}
               onChange={(e) => setDocumentProject(e.target.value)}
               className="h-11 w-full rounded-xl border border-[#393957] bg-[#252640] px-3 text-xs text-white outline-none focus:border-[#805AFF]"
             >
               <option value="">No project</option>
+
               {projects.map((project) => (
                 <option key={project.id} value={project.name}>
                   {project.name}
@@ -1122,6 +1424,7 @@ function Documents() {
               >
                 Cancel
               </button>
+
               <button
                 type="submit"
                 className="h-10 rounded-xl bg-[#7547FF] px-5 text-xs font-bold text-white hover:bg-[#855EFF]"
@@ -1144,10 +1447,12 @@ function Documents() {
                 >
                   {getFileIcon(previewDocument.type, 19)}
                 </div>
+
                 <div className="min-w-0">
                   <h3 className="truncate text-sm font-bold text-white">
                     {previewDocument.name}
                   </h3>
+
                   <p className="mt-1 text-[10px] text-[#9298B5]">
                     {formatSize(previewDocument.size)}
                   </p>
@@ -1156,13 +1461,16 @@ function Documents() {
 
               <div className="flex shrink-0 items-center gap-2">
                 <button
+                  type="button"
                   onClick={() => downloadDocument(previewDocument)}
                   className="rounded-lg p-2 text-[#A5AAC5] hover:bg-[#30314E] hover:text-white"
                   title="Download"
                 >
                   <Download size={17} />
                 </button>
+
                 <button
+                  type="button"
                   onClick={() => setPreviewDocument(null)}
                   className="rounded-lg p-2 text-[#A5AAC5] hover:bg-[#30314E] hover:text-white"
                 >
@@ -1195,6 +1503,7 @@ function Documents() {
                   <h4 className="text-sm font-bold text-white">
                     Preview not available
                   </h4>
+
                   <p className="mt-2 text-[11px] leading-relaxed text-[#9298B5]">
                     {previewDocument.data
                       ? "This file format cannot be previewed here. You can download the original file."
@@ -1203,6 +1512,7 @@ function Documents() {
 
                   {previewDocument.data && (
                     <button
+                      type="button"
                       onClick={() => downloadDocument(previewDocument)}
                       className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#7547FF] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#855EFF]"
                     >
@@ -1217,9 +1527,11 @@ function Documents() {
             <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#343451] px-5 py-3">
               <div className="flex min-w-0 items-center gap-2 text-[10px] text-[#9298B5]">
                 <Folder size={13} />
+
                 <span className="truncate">
                   {getFolderName(previewDocument.folderId)}
                 </span>
+
                 {previewDocument.project && (
                   <>
                     <span>·</span>
@@ -1234,20 +1546,6 @@ function Documents() {
               </span>
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Notification */}
-      {notification && (
-        <div className="fixed bottom-6 right-6 z-[150] flex max-w-sm items-center gap-3 rounded-xl border border-[#454563] bg-[#292943] px-4 py-3 shadow-2xl">
-          <CheckCircle2 size={17} className="shrink-0 text-[#42D9A0]" />
-          <p className="text-xs font-semibold text-white">{notification}</p>
-          <button
-            onClick={() => setNotification("")}
-            className="ml-2 text-[#9298B5] hover:text-white"
-          >
-            <X size={15} />
-          </button>
         </div>
       )}
     </div>

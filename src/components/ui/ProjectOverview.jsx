@@ -95,8 +95,10 @@ function ProjectOverview() {
   const navigate = useNavigate();
   const [activeMenu, setActiveMenu] = useState(null);
 
+  const allProjects = useMemo(() => readProjects(), []);
+
   const projects = useMemo(() => {
-    return readProjects()
+    return allProjects
       .map((project, index) => {
         const progress = getProjectProgress(project);
 
@@ -110,24 +112,36 @@ function ProjectOverview() {
         };
       })
       .slice(0, 4);
-  }, []);
+  }, [allProjects]);
 
   return (
-    <div className="rounded-2xl border border-[#292A45] bg-[#191A30] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.12)] sm:p-6">
+    <div
+      className="rounded-2xl border p-5 shadow-[0_8px_30px_rgba(0,0,0,0.08)] transition-colors duration-300 sm:p-6"
+      style={{
+        borderColor: "var(--border-color)",
+        backgroundColor: "var(--card-bg)",
+      }}
+    >
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-heading text-base font-bold text-white">
+            <h3
+              className="font-heading text-base font-bold"
+              style={{ color: "var(--text-primary)" }}
+            >
               Project Overview
             </h3>
 
-            <span className="rounded-md bg-[#7547FF]/15 px-2 py-1 text-[9px] font-bold text-[#BCA7FF]">
-              {readProjects().length} PROJECTS
+            <span className="rounded-md bg-violet-500/15 px-2 py-1 text-[9px] font-bold text-violet-500">
+              {allProjects.length} PROJECTS
             </span>
           </div>
 
-          <p className="mt-1 text-[11px] text-[#9296B5]">
+          <p
+            className="mt-1 text-[11px]"
+            style={{ color: "var(--text-muted)" }}
+          >
             Monitor your team's ongoing projects.
           </p>
         </div>
@@ -135,7 +149,12 @@ function ProjectOverview() {
         <button
           type="button"
           onClick={() => navigate("/projects")}
-          className="flex h-9 items-center gap-2 rounded-xl border border-[#393957] bg-[#252640] px-3 text-[10px] font-semibold text-[#D5D7E8] transition hover:border-[#805AFF] hover:bg-[#302E4D] hover:text-white"
+          className="flex h-9 items-center gap-2 rounded-xl border px-3 text-[10px] font-semibold transition hover:border-violet-500 hover:text-violet-500"
+          style={{
+            borderColor: "var(--border-color)",
+            backgroundColor: "var(--input-bg)",
+            color: "var(--text-secondary)",
+          }}
         >
           View all
           <ArrowUpRight size={14} />
@@ -148,7 +167,11 @@ function ProjectOverview() {
           {projects.map((project) => (
             <div
               key={project.id}
-              className="group relative rounded-xl border border-[#292A45] bg-[#20213A] p-4 transition duration-200 hover:border-[#49416E] hover:bg-[#242540]"
+              className="group relative rounded-xl border p-4 transition duration-200 hover:border-violet-500/30"
+              style={{
+                borderColor: "var(--border-color)",
+                backgroundColor: "var(--input-bg)",
+              }}
             >
               <div className="flex flex-col gap-4">
                 {/* Project Top */}
@@ -164,22 +187,28 @@ function ProjectOverview() {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="truncate text-[12px] font-bold text-white">
+                      <h4
+                        className="truncate text-[12px] font-bold"
+                        style={{ color: "var(--text-primary)" }}
+                      >
                         {project.name}
                       </h4>
 
                       <span
                         className={`rounded-md px-2 py-1 text-[9px] font-bold ${
                           project.status === "Completed"
-                            ? "bg-[#34D399]/10 text-[#34D399]"
-                            : "bg-[#A78BFA]/10 text-[#BCA7FF]"
+                            ? "bg-emerald-500/10 text-emerald-500"
+                            : "bg-violet-500/10 text-violet-500"
                         }`}
                       >
                         {project.status}
                       </span>
                     </div>
 
-                    <p className="mt-1 truncate text-[10px] text-[#9296B5]">
+                    <p
+                      className="mt-1 truncate text-[10px]"
+                      style={{ color: "var(--text-muted)" }}
+                    >
                       {project.description ||
                         project.category ||
                         "Project workspace"}
@@ -194,20 +223,28 @@ function ProjectOverview() {
                           activeMenu === project.id ? null : project.id,
                         )
                       }
-                      className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9296B5] transition hover:bg-white/[0.08] hover:text-white"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-violet-500/10 hover:text-violet-500"
+                      style={{ color: "var(--text-muted)" }}
+                      aria-label={`Options for ${project.name}`}
                     >
                       <MoreHorizontal size={17} />
                     </button>
 
                     {activeMenu === project.id && (
-                      <div className="absolute right-0 top-9 z-20 min-w-[135px] rounded-xl border border-[#393957] bg-[#252640] p-1.5 shadow-2xl">
+                      <div
+                        className="absolute right-0 top-9 z-20 min-w-[135px] rounded-xl border p-1.5 shadow-2xl"
+                        style={{
+                          borderColor: "var(--border-color)",
+                          backgroundColor: "var(--card-bg)",
+                        }}
+                      >
                         <button
                           type="button"
                           onClick={() => {
                             navigate("/projects");
                             setActiveMenu(null);
                           }}
-                          className="w-full rounded-lg px-3 py-2 text-left text-[10px] font-semibold text-[#D5D7E8] transition hover:bg-[#7547FF]/15 hover:text-white"
+                          className="w-full rounded-lg px-3 py-2 text-left text-[10px] font-semibold text-violet-500 transition hover:bg-violet-500/10"
                         >
                           View project
                         </button>
@@ -219,16 +256,25 @@ function ProjectOverview() {
                 {/* Progress */}
                 <div>
                   <div className="mb-2 flex items-center justify-between">
-                    <span className="text-[10px] font-medium text-[#9296B5]">
+                    <span
+                      className="text-[10px] font-medium"
+                      style={{ color: "var(--text-muted)" }}
+                    >
                       Progress
                     </span>
 
-                    <span className="text-[11px] font-bold text-white">
+                    <span
+                      className="text-[11px] font-bold"
+                      style={{ color: "var(--text-primary)" }}
+                    >
                       {project.progress}%
                     </span>
                   </div>
 
-                  <div className="h-[6px] overflow-hidden rounded-full bg-[#343550]">
+                  <div
+                    className="h-[6px] overflow-hidden rounded-full"
+                    style={{ backgroundColor: "var(--border-color)" }}
+                  >
                     <div
                       className="h-full rounded-full transition-all duration-500"
                       style={{
@@ -240,20 +286,32 @@ function ProjectOverview() {
                 </div>
 
                 {/* Footer */}
-                <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#292A45] pt-3">
+                <div
+                  className="flex flex-wrap items-center justify-between gap-3 border-t pt-3"
+                  style={{ borderColor: "var(--border-color)" }}
+                >
                   <div className="flex flex-wrap items-center gap-4">
                     <div className="flex items-center gap-1.5">
-                      <CalendarDays size={13} className="text-[#9296B5]" />
+                      <CalendarDays
+                        size={13}
+                        style={{ color: "var(--text-muted)" }}
+                      />
 
-                      <span className="text-[10px] text-[#B8BED3]">
+                      <span
+                        className="text-[10px]"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
                         {getDeadline(project.deadline)}
                       </span>
                     </div>
 
                     <div className="flex items-center gap-1.5">
-                      <Users size={13} className="text-[#9296B5]" />
+                      <Users size={13} style={{ color: "var(--text-muted)" }} />
 
-                      <span className="text-[10px] text-[#B8BED3]">
+                      <span
+                        className="text-[10px]"
+                        style={{ color: "var(--text-secondary)" }}
+                      >
                         {project.members.length} members
                       </span>
                     </div>
@@ -263,9 +321,10 @@ function ProjectOverview() {
                     {project.members.slice(0, 4).map((member, index) => (
                       <div
                         key={`${project.id}-${index}`}
-                        className={`-ml-2 flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#20213A] bg-gradient-to-br ${
+                        className={`-ml-2 flex h-7 w-7 items-center justify-center rounded-full border-2 bg-gradient-to-br ${
                           avatarColors[index % avatarColors.length]
                         } text-[8px] font-bold text-white first:ml-0`}
+                        style={{ borderColor: "var(--input-bg)" }}
                         title={member.name}
                       >
                         {member.initials}
@@ -273,7 +332,10 @@ function ProjectOverview() {
                     ))}
 
                     {project.members.length > 4 && (
-                      <span className="ml-1 text-[9px] text-[#9296B5]">
+                      <span
+                        className="ml-1 text-[9px]"
+                        style={{ color: "var(--text-muted)" }}
+                      >
                         +{project.members.length - 4}
                       </span>
                     )}
@@ -284,14 +346,25 @@ function ProjectOverview() {
           ))}
         </div>
       ) : (
-        <div className="rounded-xl border border-dashed border-[#393957] px-4 py-12 text-center">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[#7547FF]/10 text-[#BCA7FF]">
+        <div
+          className="rounded-xl border border-dashed px-4 py-12 text-center"
+          style={{ borderColor: "var(--border-color)" }}
+        >
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-violet-500/10 text-violet-500">
             <FolderKanban size={22} />
           </div>
 
-          <h4 className="mt-4 text-sm font-bold text-white">No projects yet</h4>
+          <h4
+            className="mt-4 text-sm font-bold"
+            style={{ color: "var(--text-primary)" }}
+          >
+            No projects yet
+          </h4>
 
-          <p className="mx-auto mt-2 max-w-[230px] text-[11px] leading-5 text-[#9296B5]">
+          <p
+            className="mx-auto mt-2 max-w-[230px] text-[11px] leading-5"
+            style={{ color: "var(--text-muted)" }}
+          >
             Create your first project to see its progress and team members here.
           </p>
 
@@ -311,7 +384,7 @@ function ProjectOverview() {
         <button
           type="button"
           onClick={() => navigate("/projects")}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-[#45405F] py-3 text-[11px] font-semibold text-[#BCA7FF] transition hover:border-[#805AFF] hover:bg-[#7547FF]/10 hover:text-white"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-dashed border-violet-500/30 py-3 text-[11px] font-semibold text-violet-500 transition hover:border-violet-500 hover:bg-violet-500/10"
         >
           <Plus size={15} />
           Explore all projects

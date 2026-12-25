@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import {
   Clock3,
   Play,
@@ -12,10 +13,7 @@ import {
   CalendarDays,
   Timer,
   TrendingUp,
-  BriefcaseBusiness,
   CheckCircle2,
-  ChevronDown,
-  RotateCcw,
 } from "lucide-react";
 
 const STORAGE_KEY = "flowzen_time_entries";
@@ -36,14 +34,12 @@ const formatDuration = (seconds) => {
   return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
 };
 
-const formatHours = (seconds) => {
-  return `${(seconds / 3600).toFixed(1)}h`;
-};
+const formatHours = (seconds) => `${(seconds / 3600).toFixed(1)}h`;
 
 const getMonday = (date = new Date()) => {
   const result = new Date(date);
   const day = result.getDay();
-  result.setDate(result.getDate() - (day === 0 ? 6 : day - 1));
+  result.setDate(result.getDate() + (day === 0 ? 6 : day - 1));
   result.setHours(0, 0, 0, 0);
   return result;
 };
@@ -118,14 +114,22 @@ function TimeTracking() {
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+    } catch {
+      toast.error("Unable to save time entries. Storage may be full.");
+    }
   }, [entries]);
 
   useEffect(() => {
-    if (activeTimer) {
-      localStorage.setItem(TIMER_KEY, JSON.stringify(activeTimer));
-    } else {
-      localStorage.removeItem(TIMER_KEY);
+    try {
+      if (activeTimer) {
+        localStorage.setItem(TIMER_KEY, JSON.stringify(activeTimer));
+      } else {
+        localStorage.removeItem(TIMER_KEY);
+      }
+    } catch {
+      toast.error("Unable to save the active timer.");
     }
   }, [activeTimer]);
 
@@ -203,11 +207,9 @@ function TimeTracking() {
 
       return matchesSearch && matchesFilter;
     })
-    .sort((a, b) => {
-      return `${b.date} ${b.startTime}`.localeCompare(
-        `${a.date} ${a.startTime}`,
-      );
-    });
+    .sort((a, b) =>
+      `${b.date} ${b.startTime}`.localeCompare(`${a.date} ${a.startTime}`),
+    );
 
   const weekDayStats = weekDates.map((date) => {
     const key = getDateKey(date);
@@ -267,6 +269,8 @@ function TimeTracking() {
       running: true,
       billable: true,
     });
+
+    toast.success("Timer started. Let's get productive!");
   };
 
   const pauseTimer = () => {
@@ -283,6 +287,8 @@ function TimeTracking() {
       running: false,
       startedAt: null,
     });
+
+    toast("Timer paused.", { icon: "⏸️" });
   };
 
   const resumeTimer = () => {
@@ -293,6 +299,8 @@ function TimeTracking() {
       startedAt: Date.now(),
       running: true,
     });
+
+    toast.success("Timer resumed.");
   };
 
   const stopTimer = () => {
@@ -306,7 +314,6 @@ function TimeTracking() {
 
     if (duration > 0) {
       const date = new Date(activeTimer.startedAt || Date.now());
-
       const start = new Date(Date.now() - duration * 1000);
 
       const entry = {
@@ -322,6 +329,9 @@ function TimeTracking() {
       };
 
       setEntries((current) => [entry, ...current]);
+      toast.success("Time entry saved successfully.");
+    } else {
+      toast("Timer stopped. No time was recorded.", { icon: "ℹ️" });
     }
 
     setActiveTimer(null);
@@ -330,7 +340,15 @@ function TimeTracking() {
   const handleSave = (event) => {
     event.preventDefault();
 
-    if (!form.description.trim() || Number(form.duration) <= 0) return;
+    if (!form.description.trim()) {
+      toast.error("Please enter a description.");
+      return;
+    }
+
+    if (!Number.isFinite(Number(form.duration)) || Number(form.duration) <= 0) {
+      toast.error("Please enter a valid duration.");
+      return;
+    }
 
     const selectedProject = projects.find(
       (project) => String(project.id) === String(form.projectId),
@@ -353,11 +371,72 @@ function TimeTracking() {
     );
 
     setIsModalOpen(false);
+    setEditingEntry(null);
+
+    toast.success(
+      editingEntry
+        ? "Time entry updated successfully."
+        : "Time entry added successfully.",
+    );
   };
 
   const deleteEntry = (id) => {
-    if (!window.confirm("Delete this time entry?")) return;
     setEntries((current) => current.filter((entry) => entry.id !== id));
+    toast.success("Time entry deleted.");
+  };
+
+  const requestDeleteEntry = (entry) => {
+    toast.custom(
+      (t) => (
+        <div className="w-[min(360px,calc(100vw-32px))] rounded-2xl border border-[#3A3C5C] bg-[#191A30] p-4 shadow-2xl shadow-black/40">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
+              <Trash2 size={19} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-bold text-white">
+                Delete time entry?
+              </h3>
+
+              <p className="mt-1 break-words text-xs leading-5 text-[#A2A6C0]">
+                Are you sure you want to delete{" "}
+                <span className="font-bold text-white">
+                  {entry.description}
+                </span>
+                ? This action cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => toast.dismiss(t.id)}
+              className="rounded-lg border border-[#343653] px-4 py-2.5 text-xs font-bold text-[#A2A6C0] transition hover:bg-[#292B48] hover:text-white"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                toast.dismiss(t.id);
+                deleteEntry(entry.id);
+              }}
+              className="flex items-center gap-2 rounded-lg bg-rose-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-600"
+            >
+              <Trash2 size={13} />
+              Delete
+            </button>
+          </div>
+        </div>
+      ),
+      {
+        duration: Infinity,
+        position: "bottom-right",
+      },
+    );
   };
 
   const updateTimerField = (field, value) => {
@@ -425,6 +504,7 @@ function TimeTracking() {
           },
         ].map((stat) => {
           const Icon = stat.icon;
+
           return (
             <div
               key={stat.label}
@@ -439,6 +519,7 @@ function TimeTracking() {
                     {stat.value}
                   </h3>
                 </div>
+
                 <div
                   className={`flex h-12 w-12 items-center justify-center rounded-xl ${stat.color}`}
                 >
@@ -461,6 +542,7 @@ function TimeTracking() {
                 <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
                   <Timer size={20} />
                 </span>
+
                 <div>
                   <h2 className="font-heading text-lg font-extrabold">
                     Focus Timer
@@ -485,6 +567,7 @@ function TimeTracking() {
               <p className="font-mono text-5xl font-extrabold tracking-[0.08em] sm:text-6xl">
                 {formatDuration(activeSeconds)}
               </p>
+
               <p className="mt-3 text-sm text-[#9296B5]">
                 {activeTimer
                   ? activeTimer.description || "Work session in progress"
@@ -509,6 +592,7 @@ function TimeTracking() {
                     const project = projects.find(
                       (item) => String(item.id) === e.target.value,
                     );
+
                     updateTimerField("projectId", e.target.value);
                     updateTimerField("project", project?.name || "");
                   }}
@@ -577,6 +661,7 @@ function TimeTracking() {
                 Your tracked time this week
               </p>
             </div>
+
             <span className="rounded-lg bg-violet-500/10 px-3 py-2 text-xs font-bold text-violet-300">
               {formatHours(weeklySeconds)}
             </span>
@@ -596,6 +681,7 @@ function TimeTracking() {
                   <span className="text-[10px] font-bold text-[#9296B5]">
                     {day.seconds ? formatHours(day.seconds) : "—"}
                   </span>
+
                   <div className="flex h-[115px] w-full items-end justify-center rounded-t-lg bg-[#252642]">
                     <div
                       style={{ height: `${height}%` }}
@@ -606,6 +692,7 @@ function TimeTracking() {
                       }`}
                     />
                   </div>
+
                   <span
                     className={`text-xs font-bold ${
                       getDateKey(day.date) === todayString()
@@ -647,6 +734,7 @@ function TimeTracking() {
                 size={16}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-[#777B9D]"
               />
+
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -672,7 +760,9 @@ function TimeTracking() {
             <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#252642] text-[#9296B5]">
               <Clock3 size={25} />
             </div>
+
             <h3 className="text-sm font-bold">No time entries found</h3>
+
             <p className="mt-1 text-xs text-[#9296B5]">
               Start a timer or add a manual time entry.
             </p>
@@ -690,6 +780,7 @@ function TimeTracking() {
                   <th className="px-5 py-4 text-right">Actions</th>
                 </tr>
               </thead>
+
               <tbody className="divide-y divide-[#292A45]">
                 {filteredEntries.map((entry) => (
                   <tr
@@ -701,6 +792,7 @@ function TimeTracking() {
                         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-violet-500/10 text-violet-300">
                           <Clock3 size={17} />
                         </span>
+
                         <div>
                           <p className="text-sm font-bold text-[#F4F4FB]">
                             {entry.description}
@@ -711,6 +803,7 @@ function TimeTracking() {
                         </div>
                       </div>
                     </td>
+
                     <td className="px-5 py-4">
                       <p className="text-sm font-semibold text-[#D8DAEC]">
                         {entry.project}
@@ -719,17 +812,20 @@ function TimeTracking() {
                         {entry.task}
                       </p>
                     </td>
+
                     <td className="px-5 py-4 text-sm text-[#C4C8DE]">
                       {new Date(`${entry.date}T12:00:00`).toLocaleDateString(
                         "en-US",
                         { day: "numeric", month: "short", year: "numeric" },
                       )}
                     </td>
+
                     <td className="px-5 py-4">
                       <span className="font-mono text-sm font-bold text-white">
                         {formatDuration(entry.duration)}
                       </span>
                     </td>
+
                     <td className="px-5 py-4">
                       <span
                         className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
@@ -741,6 +837,7 @@ function TimeTracking() {
                         {entry.billable ? "Billable" : "Non-billable"}
                       </span>
                     </td>
+
                     <td className="px-5 py-4">
                       <div className="flex justify-end gap-1">
                         <button
@@ -750,8 +847,9 @@ function TimeTracking() {
                         >
                           <Pencil size={15} />
                         </button>
+
                         <button
-                          onClick={() => deleteEntry(entry.id)}
+                          onClick={() => requestDeleteEntry(entry)}
                           title="Delete entry"
                           className="rounded-lg p-2 text-[#9296B5] transition hover:bg-rose-500/10 hover:text-rose-300"
                         >
@@ -770,6 +868,7 @@ function TimeTracking() {
           <p className="text-xs text-[#9296B5]">
             Showing {filteredEntries.length} of {entries.length} entries
           </p>
+
           <p className="text-xs font-bold text-[#C4C8DE]">
             Total:{" "}
             {formatHours(
@@ -794,10 +893,12 @@ function TimeTracking() {
                 <h2 className="font-heading text-xl font-extrabold">
                   {editingEntry ? "Edit Time Entry" : "Add Time Entry"}
                 </h2>
+
                 <p className="mt-1 text-xs text-[#9296B5]">
                   Record your work hours manually.
                 </p>
               </div>
+
               <button
                 onClick={() => setIsModalOpen(false)}
                 className="rounded-lg p-2 text-[#9296B5] transition hover:bg-[#292A45] hover:text-white"
@@ -811,6 +912,7 @@ function TimeTracking() {
                 <label className="mb-2 block text-xs font-bold text-[#C4C8DE]">
                   Description *
                 </label>
+
                 <input
                   required
                   autoFocus
@@ -827,12 +929,14 @@ function TimeTracking() {
                 <label className="mb-2 block text-xs font-bold text-[#C4C8DE]">
                   Project
                 </label>
+
                 <select
                   value={form.projectId}
                   onChange={(e) => {
                     const project = projects.find(
                       (item) => String(item.id) === e.target.value,
                     );
+
                     setForm({
                       ...form,
                       projectId: e.target.value,
@@ -842,6 +946,7 @@ function TimeTracking() {
                   className="w-full rounded-xl border border-[#343653] bg-[#22243D] px-4 py-3 text-sm text-white outline-none focus:border-violet-500"
                 >
                   <option value="">General / No project</option>
+
                   {projects.map((project) => (
                     <option key={project.id} value={project.id}>
                       {project.name}
@@ -854,6 +959,7 @@ function TimeTracking() {
                 <label className="mb-2 block text-xs font-bold text-[#C4C8DE]">
                   Task
                 </label>
+
                 <input
                   value={form.task}
                   onChange={(e) => setForm({ ...form, task: e.target.value })}
@@ -867,6 +973,7 @@ function TimeTracking() {
                   <label className="mb-2 block text-xs font-bold text-[#C4C8DE]">
                     Date
                   </label>
+
                   <input
                     type="date"
                     required
@@ -880,6 +987,7 @@ function TimeTracking() {
                   <label className="mb-2 block text-xs font-bold text-[#C4C8DE]">
                     Start Time
                   </label>
+
                   <input
                     type="time"
                     required
@@ -895,6 +1003,7 @@ function TimeTracking() {
                   <label className="mb-2 block text-xs font-bold text-[#C4C8DE]">
                     Duration (min)
                   </label>
+
                   <input
                     type="number"
                     min="1"
@@ -917,6 +1026,7 @@ function TimeTracking() {
                   }
                   className="h-4 w-4 accent-violet-500"
                 />
+
                 <span>
                   <span className="block text-sm font-bold text-[#F4F4FB]">
                     Billable time
@@ -935,6 +1045,7 @@ function TimeTracking() {
                 >
                   Cancel
                 </button>
+
                 <button
                   type="submit"
                   className="rounded-xl bg-gradient-to-r from-[#7547FF] to-[#5936D9] px-5 py-2.5 text-sm font-bold text-white transition hover:brightness-110"

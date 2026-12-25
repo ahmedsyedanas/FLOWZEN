@@ -3,7 +3,6 @@ import {
   Activity,
   ArrowDownRight,
   ArrowUpRight,
-  BarChart3,
   CalendarDays,
   CheckCircle2,
   Clock3,
@@ -12,9 +11,7 @@ import {
   FolderKanban,
   ListTodo,
   PieChart as PieChartIcon,
-  Target,
   TrendingUp,
-  Users,
   Zap,
   AlertCircle,
 } from "lucide-react";
@@ -70,29 +67,20 @@ function getInitials(value = "") {
 function normalizeStatus(status = "") {
   const value = String(status).toLowerCase().trim();
 
-  if (["done", "completed", "complete"].includes(value)) {
-    return "Completed";
-  }
+  if (["done", "completed", "complete"].includes(value)) return "Completed";
 
   if (["in progress", "in-progress", "progress", "active"].includes(value)) {
     return "In Progress";
   }
 
-  if (["review", "in review", "in-review"].includes(value)) {
-    return "In Review";
-  }
+  if (["review", "in review", "in-review"].includes(value)) return "In Review";
 
   return "To Do";
 }
 
 function getTaskRecords(project) {
-  if (Array.isArray(project.taskRecords)) {
-    return project.taskRecords;
-  }
-
-  if (Array.isArray(project.tasks)) {
-    return project.tasks;
-  }
+  if (Array.isArray(project.taskRecords)) return project.taskRecords;
+  if (Array.isArray(project.tasks)) return project.tasks;
 
   const total = Number(project.tasks) || 0;
   const completed = Number(project.completed) || 0;
@@ -117,11 +105,13 @@ function getProjectProgress(project, tasks) {
 
 function StatCard({ title, value, subtitle, icon: Icon, color, trend }) {
   return (
-    <div className="rounded-2xl border border-[#292A45] bg-[#191A30] p-5 transition duration-300 hover:-translate-y-1 hover:border-[#49416F]">
+    <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-5 transition duration-300 hover:-translate-y-1 hover:border-[#7547FF]/50">
       <div className="flex items-start justify-between">
         <div>
-          <p className="text-sm font-medium text-[#9296B5]">{title}</p>
-          <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-[#F4F4FB]">
+          <p className="text-sm font-medium text-[var(--text-secondary)]">
+            {title}
+          </p>
+          <h3 className="mt-3 text-3xl font-extrabold tracking-tight text-[var(--text-primary)]">
             {value}
           </h3>
         </div>
@@ -134,11 +124,11 @@ function StatCard({ title, value, subtitle, icon: Icon, color, trend }) {
       </div>
 
       <div className="mt-4 flex items-center gap-2">
-        <span className="flex items-center gap-1 text-xs font-semibold text-[#C4C8DE]">
+        <span className="flex items-center gap-1 text-xs font-semibold text-[var(--text-secondary)]">
           {trend === "up" ? (
-            <ArrowUpRight size={14} className="text-emerald-400" />
+            <ArrowUpRight size={14} className="text-emerald-500" />
           ) : (
-            <ArrowDownRight size={14} className="text-[#9296B5]" />
+            <ArrowDownRight size={14} className="text-[var(--text-muted)]" />
           )}
           {subtitle}
         </span>
@@ -151,12 +141,13 @@ function SectionHeading({ title, description, action }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
       <div>
-        <h3 className="font-heading text-base font-extrabold text-[#F4F4FB]">
+        <h3 className="font-heading text-base font-extrabold text-[var(--text-primary)]">
           {title}
         </h3>
-        <p className="mt-1 text-xs text-[#9296B5]">{description}</p>
+        <p className="mt-1 text-xs text-[var(--text-secondary)]">
+          {description}
+        </p>
       </div>
-
       {action}
     </div>
   );
@@ -166,8 +157,10 @@ function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-xl border border-[#343653] bg-[#22243D] px-4 py-3 shadow-xl">
-      <p className="mb-2 text-xs font-bold text-[#C4C8DE]">{label}</p>
+    <div className="rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] px-4 py-3 shadow-xl">
+      <p className="mb-2 text-xs font-bold text-[var(--text-primary)]">
+        {label}
+      </p>
 
       {payload.map((item) => (
         <div key={item.dataKey} className="flex items-center gap-2 py-1">
@@ -175,8 +168,10 @@ function CustomTooltip({ active, payload, label }) {
             className="h-2 w-2 rounded-full"
             style={{ background: item.color }}
           />
-          <span className="text-xs text-[#9296B5]">{item.name}</span>
-          <span className="ml-auto text-xs font-bold text-white">
+          <span className="text-xs text-[var(--text-secondary)]">
+            {item.name}
+          </span>
+          <span className="ml-auto text-xs font-bold text-[var(--text-primary)]">
             {item.value}
           </span>
         </div>
@@ -191,6 +186,10 @@ function Reports() {
   const [showFilters, setShowFilters] = useState(false);
   const [projectFilter, setProjectFilter] = useState("All projects");
   const [refreshKey, setRefreshKey] = useState(0);
+
+  const theme = document.documentElement.dataset.theme || "dark";
+  const chartGrid = theme === "light" ? "#E5E7EB" : "#30314D";
+  const chartText = "var(--text-secondary)";
 
   const projects = useMemo(() => {
     return readStorage(STORAGE.projects).map((project) => {
@@ -208,18 +207,18 @@ function Reports() {
     });
   }, [refreshKey]);
 
-  const team = useMemo(() => {
-    return readStorage(STORAGE.team);
-  }, [refreshKey]);
+  const team = useMemo(() => readStorage(STORAGE.team), [refreshKey]);
 
-  const allTasks = useMemo(() => {
-    return projects.flatMap((project) =>
-      project.reportTasks.map((task) => ({
-        ...task,
-        projectName: project.name || project.title || "Untitled project",
-      })),
-    );
-  }, [projects]);
+  const allTasks = useMemo(
+    () =>
+      projects.flatMap((project) =>
+        project.reportTasks.map((task) => ({
+          ...task,
+          projectName: project.name || project.title || "Untitled project",
+        })),
+      ),
+    [projects],
+  );
 
   const filteredProjects = useMemo(() => {
     if (projectFilter === "All projects") return projects;
@@ -295,57 +294,64 @@ function Reports() {
     ].filter((item) => item.value > 0);
   }, [taskStats]);
 
-  const projectChartData = useMemo(() => {
-    return filteredProjects.map((project) => ({
-      name: project.name || project.title || "Untitled",
-      completed: project.completedTasks,
-      remaining: Math.max(0, project.totalTasks - project.completedTasks),
-      total: project.totalTasks,
-    }));
-  }, [filteredProjects]);
+  const projectChartData = useMemo(
+    () =>
+      filteredProjects.map((project) => ({
+        name: project.name || project.title || "Untitled",
+        completed: project.completedTasks,
+        remaining: Math.max(0, project.totalTasks - project.completedTasks),
+        total: project.totalTasks,
+      })),
+    [filteredProjects],
+  );
 
-  const teamPerformance = useMemo(() => {
-    return team.map((member) => {
-      const memberName = member.name || "Unknown member";
-      const initials = getInitials(memberName);
+  const teamPerformance = useMemo(
+    () =>
+      team.map((member) => {
+        const memberName = member.name || "Unknown member";
+        const initials = getInitials(memberName);
 
-      const assignedTasks = allTasks.filter((task) => {
-        const assignee =
-          task.assignee ||
-          task.assignedTo ||
-          task.assigneeName ||
-          task.member ||
-          "";
+        const assignedTasks = allTasks.filter((task) => {
+          const assignee =
+            task.assignee ||
+            task.assignedTo ||
+            task.assigneeName ||
+            task.member ||
+            "";
 
-        const assigneeId = task.assigneeId || "";
+          const assigneeId = task.assigneeId || "";
 
-        return (
-          String(assignee).toLowerCase() === memberName.toLowerCase() ||
-          String(assignee).toLowerCase() === initials.toLowerCase() ||
-          String(assigneeId) === String(member.id)
-        );
-      });
+          return (
+            String(assignee).toLowerCase() === memberName.toLowerCase() ||
+            String(assignee).toLowerCase() === initials.toLowerCase() ||
+            String(assigneeId) === String(member.id)
+          );
+        });
 
-      const completed = assignedTasks.filter(
-        (task) => normalizeStatus(task.status) === "Completed",
-      ).length;
+        const completed = assignedTasks.filter(
+          (task) => normalizeStatus(task.status) === "Completed",
+        ).length;
 
-      const efficiency = assignedTasks.length
-        ? Math.round((completed / assignedTasks.length) * 100)
-        : 0;
+        const efficiency = assignedTasks.length
+          ? Math.round((completed / assignedTasks.length) * 100)
+          : 0;
 
-      return {
-        ...member,
-        name: memberName,
-        role:
-          member.role || member.position || member.department || "Team member",
-        initials,
-        assigned: assignedTasks.length,
-        completed,
-        efficiency,
-      };
-    });
-  }, [team, allTasks]);
+        return {
+          ...member,
+          name: memberName,
+          role:
+            member.role ||
+            member.position ||
+            member.department ||
+            "Team member",
+          initials,
+          assigned: assignedTasks.length,
+          completed,
+          efficiency,
+        };
+      }),
+    [team, allTasks],
+  );
 
   const overallEfficiency = useMemo(() => {
     const assigned = teamPerformance.reduce(
@@ -426,22 +432,28 @@ function Reports() {
     URL.revokeObjectURL(url);
   };
 
+  const panelClass =
+    "rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)]";
+
+  const buttonClass =
+    "rounded-xl border border-[var(--border-color)] bg-[var(--input-bg)] text-[var(--text-secondary)] transition hover:bg-[var(--card-hover)]";
+
   return (
     <div className="mx-auto max-w-[1500px] space-y-7 pb-10">
       {/* Header */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[#9296B5]">
+          <div className="mb-2 flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)]">
             <span>Workspace</span>
             <span>/</span>
-            <span className="text-[#BCA7FF]">Reports</span>
+            <span className="text-[#8B6CFF]">Reports</span>
           </div>
 
-          <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[#F4F4FB] sm:text-3xl">
+          <h1 className="font-heading text-2xl font-extrabold tracking-tight text-[var(--text-primary)] sm:text-3xl">
             Reports & Analytics
           </h1>
 
-          <p className="mt-1 text-sm text-[#9296B5]">
+          <p className="mt-1 text-sm text-[var(--text-secondary)]">
             Track your actual workspace performance and project progress.
           </p>
         </div>
@@ -451,8 +463,8 @@ function Reports() {
             onClick={() => setShowFilters(!showFilters)}
             className={`flex items-center gap-2 rounded-xl border px-4 py-2.5 text-sm font-semibold transition ${
               showFilters
-                ? "border-[#7547FF]/50 bg-[#7547FF]/15 text-[#C4B5FD]"
-                : "border-[#343653] bg-[#191A30] text-[#C4C8DE] hover:bg-[#22243D]"
+                ? "border-[#7547FF]/50 bg-[#7547FF]/15 text-[#8B6CFF]"
+                : `${buttonClass} px-4 py-2.5`
             }`}
           >
             <Filter size={16} />
@@ -469,7 +481,7 @@ function Reports() {
 
           <button
             onClick={() => setRefreshKey((value) => value + 1)}
-            className="rounded-xl border border-[#343653] bg-[#191A30] px-3 py-2.5 text-sm font-semibold text-[#C4C8DE] transition hover:bg-[#22243D]"
+            className={`${buttonClass} px-3 py-2.5 text-sm font-semibold`}
           >
             Refresh
           </button>
@@ -478,19 +490,18 @@ function Reports() {
 
       {/* Filters */}
       {showFilters && (
-        <div className="flex flex-wrap items-end gap-4 rounded-2xl border border-[#343653] bg-[#191A30] p-4">
+        <div className={`${panelClass} flex flex-wrap items-end gap-4 p-4`}>
           <div>
-            <label className="mb-2 block text-xs font-bold text-[#9296B5]">
+            <label className="mb-2 block text-xs font-bold text-[var(--text-secondary)]">
               Project
             </label>
 
             <select
               value={projectFilter}
               onChange={(event) => setProjectFilter(event.target.value)}
-              className="min-w-[220px] rounded-xl border border-[#343653] bg-[#22243D] px-3 py-2.5 text-sm text-[#F4F4FB] outline-none focus:border-[#7547FF]"
+              className="min-w-[220px] rounded-xl border border-[var(--border-color)] bg-[var(--input-bg)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[#7547FF]"
             >
               <option>All projects</option>
-
               {[...new Set(projectNames)].map((name) => (
                 <option key={name}>{name}</option>
               ))}
@@ -499,7 +510,7 @@ function Reports() {
 
           <button
             onClick={() => setProjectFilter("All projects")}
-            className="rounded-xl px-3 py-2.5 text-xs font-bold text-[#BCA7FF] transition hover:bg-[#7547FF]/10"
+            className="rounded-xl px-3 py-2.5 text-xs font-bold text-[#8B6CFF] transition hover:bg-[#7547FF]/10"
           >
             Reset filters
           </button>
@@ -507,7 +518,7 @@ function Reports() {
       )}
 
       {/* Tabs */}
-      <div className="flex gap-2 overflow-x-auto rounded-xl border border-[#292A45] bg-[#191A30] p-1.5">
+      <div className={`${panelClass} flex gap-2 overflow-x-auto p-1.5`}>
         {["Overview", "Projects", "Team Performance"].map((type) => (
           <button
             key={type}
@@ -515,7 +526,7 @@ function Reports() {
             className={`shrink-0 rounded-lg px-4 py-2.5 text-sm font-bold transition ${
               reportType === type
                 ? "bg-gradient-to-r from-[#7547FF] to-[#5936D9] text-white shadow-lg shadow-[#7547FF]/20"
-                : "text-[#9296B5] hover:bg-[#22243D] hover:text-white"
+                : "text-[var(--text-secondary)] hover:bg-[var(--card-hover)] hover:text-[var(--text-primary)]"
             }`}
           >
             {type}
@@ -533,7 +544,7 @@ function Reports() {
               subtitle="Across selected projects"
               trend="up"
               icon={ListTodo}
-              color="bg-[#7547FF]/15 text-[#BCA7FF]"
+              color="bg-[#7547FF]/15 text-[#8B6CFF]"
             />
 
             <StatCard
@@ -542,7 +553,7 @@ function Reports() {
               subtitle={`${taskStats.rate}% completion rate`}
               trend="up"
               icon={CheckCircle2}
-              color="bg-emerald-500/15 text-emerald-400"
+              color="bg-emerald-500/15 text-emerald-500"
             />
 
             <StatCard
@@ -554,7 +565,7 @@ function Reports() {
               subtitle={`${filteredProjects.length} projects total`}
               trend="up"
               icon={FolderKanban}
-              color="bg-sky-500/15 text-sky-400"
+              color="bg-sky-500/15 text-sky-500"
             />
 
             <StatCard
@@ -563,48 +574,49 @@ function Reports() {
               subtitle={`${team.length} team members`}
               trend="up"
               icon={Zap}
-              color="bg-amber-500/15 text-amber-400"
+              color="bg-amber-500/15 text-amber-500"
             />
           </div>
 
-          {/* Task Distribution Summary */}
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             {[
               {
                 title: "In Progress",
                 value: taskStats.inProgress,
                 icon: Clock3,
-                color: "text-violet-400",
+                color: "text-violet-500",
               },
               {
                 title: "In Review",
                 value: taskStats.review,
                 icon: AlertCircle,
-                color: "text-amber-400",
+                color: "text-amber-500",
               },
               {
                 title: "To Do",
                 value: taskStats.todo,
                 icon: ListTodo,
-                color: "text-slate-400",
+                color: "text-slate-500",
               },
               {
                 title: "Completed",
                 value: taskStats.completed,
                 icon: CheckCircle2,
-                color: "text-emerald-400",
+                color: "text-emerald-500",
               },
             ].map((item) => (
               <div
                 key={item.title}
-                className="flex items-center gap-3 rounded-xl border border-[#292A45] bg-[#191A30] p-4"
+                className={`${panelClass} flex items-center gap-3 p-4`}
               >
                 <item.icon size={19} className={item.color} />
                 <div>
-                  <p className="text-xl font-extrabold text-white">
+                  <p className="text-xl font-extrabold text-[var(--text-primary)]">
                     {item.value}
                   </p>
-                  <p className="text-[11px] text-[#9296B5]">{item.title}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    {item.title}
+                  </p>
                 </div>
               </div>
             ))}
@@ -615,12 +627,12 @@ function Reports() {
       {/* Project Performance */}
       {(reportType === "Overview" || reportType === "Projects") && (
         <div className="grid grid-cols-1 gap-5 xl:grid-cols-5">
-          <div className="rounded-2xl border border-[#292A45] bg-[#191A30] p-5 xl:col-span-3 sm:p-6">
+          <div className={`${panelClass} p-5 xl:col-span-3 sm:p-6`}>
             <SectionHeading
               title="Project Performance"
               description="Real progress calculated from project task records"
               action={
-                <span className="rounded-lg bg-[#7547FF]/15 px-3 py-1.5 text-xs font-bold text-[#BCA7FF]">
+                <span className="rounded-lg bg-[#7547FF]/15 px-3 py-1.5 text-xs font-bold text-[#8B6CFF]">
                   {filteredProjects.length} Projects
                 </span>
               }
@@ -631,21 +643,21 @@ function Reports() {
                 <div key={project.id || project.name || index}>
                   <div className="mb-2 flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-[#F4F4FB]">
+                      <p className="truncate text-sm font-bold text-[var(--text-primary)]">
                         {project.name || project.title || "Untitled project"}
                       </p>
-                      <p className="mt-1 text-xs text-[#9296B5]">
+                      <p className="mt-1 text-xs text-[var(--text-secondary)]">
                         {project.completedTasks} of {project.totalTasks} tasks
                         completed
                       </p>
                     </div>
 
-                    <span className="text-sm font-extrabold text-white">
+                    <span className="text-sm font-extrabold text-[var(--text-primary)]">
                       {project.progress}%
                     </span>
                   </div>
 
-                  <div className="h-2.5 overflow-hidden rounded-full bg-[#292A45]">
+                  <div className="h-2.5 overflow-hidden rounded-full bg-[var(--border-color)]">
                     <div
                       className="h-full rounded-full bg-gradient-to-r from-[#7547FF] to-[#A78BFA] transition-all duration-700"
                       style={{ width: `${project.progress}%` }}
@@ -655,15 +667,14 @@ function Reports() {
               ))}
 
               {filteredProjects.length === 0 && (
-                <p className="py-8 text-center text-sm text-[#9296B5]">
+                <p className="py-8 text-center text-sm text-[var(--text-secondary)]">
                   No projects found. Create a project to see its performance.
                 </p>
               )}
             </div>
           </div>
 
-          {/* Task Distribution */}
-          <div className="rounded-2xl border border-[#292A45] bg-[#191A30] p-5 xl:col-span-2 sm:p-6">
+          <div className={`${panelClass} p-5 xl:col-span-2 sm:p-6`}>
             <SectionHeading
               title="Task Distribution"
               description="Breakdown by current task status"
@@ -690,31 +701,36 @@ function Reports() {
 
                       <Tooltip
                         contentStyle={{
-                          background: "#22243D",
-                          border: "1px solid #343653",
+                          background: "var(--card-bg)",
+                          border: "1px solid var(--border-color)",
                           borderRadius: "12px",
-                          color: "#F4F4FB",
+                          color: "var(--text-primary)",
                         }}
+                        itemStyle={{ color: "var(--text-primary)" }}
+                        labelStyle={{ color: "var(--text-secondary)" }}
                       />
                     </PieChart>
                   </ResponsiveContainer>
 
                   <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-                    <span className="text-3xl font-extrabold text-white">
+                    <span className="text-3xl font-extrabold text-[var(--text-primary)]">
                       {taskStats.total}
                     </span>
-                    <span className="mt-1 text-xs text-[#9296B5]">
+                    <span className="mt-1 text-xs text-[var(--text-secondary)]">
                       Total tasks
                     </span>
                   </div>
                 </>
               ) : (
                 <div className="flex h-full flex-col items-center justify-center text-center">
-                  <PieChartIcon size={32} className="text-[#555982]" />
-                  <p className="mt-3 text-sm font-semibold text-[#C4C8DE]">
+                  <PieChartIcon
+                    size={32}
+                    className="text-[var(--text-muted)]"
+                  />
+                  <p className="mt-3 text-sm font-semibold text-[var(--text-primary)]">
                     No task data
                   </p>
-                  <p className="mt-1 text-xs text-[#9296B5]">
+                  <p className="mt-1 text-xs text-[var(--text-secondary)]">
                     Add tasks to your projects first.
                   </p>
                 </div>
@@ -745,10 +761,10 @@ function Reports() {
                     className="h-2.5 w-2.5 shrink-0 rounded-full"
                     style={{ background: item.color }}
                   />
-                  <span className="truncate text-xs text-[#9296B5]">
+                  <span className="truncate text-xs text-[var(--text-secondary)]">
                     {item.name}
                   </span>
-                  <span className="ml-auto text-xs font-bold text-white">
+                  <span className="ml-auto text-xs font-bold text-[var(--text-primary)]">
                     {item.value}
                   </span>
                 </div>
@@ -760,7 +776,7 @@ function Reports() {
 
       {/* Project Task Chart */}
       {reportType === "Projects" && (
-        <div className="rounded-2xl border border-[#292A45] bg-[#191A30] p-5 sm:p-6">
+        <div className={`${panelClass} p-5 sm:p-6`}>
           <SectionHeading
             title="Completed vs Remaining Tasks"
             description="Task counts for each project"
@@ -788,7 +804,7 @@ function Reports() {
                   </defs>
 
                   <CartesianGrid
-                    stroke="#30314D"
+                    stroke={chartGrid}
                     strokeDasharray="4 4"
                     vertical={false}
                   />
@@ -797,13 +813,13 @@ function Reports() {
                     dataKey="name"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: "#9296B5", fontSize: 11 }}
+                    tick={{ fill: chartText, fontSize: 11 }}
                   />
 
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fill: "#9296B5", fontSize: 11 }}
+                    tick={{ fill: chartText, fontSize: 11 }}
                   />
 
                   <Tooltip content={<CustomTooltip />} />
@@ -828,7 +844,7 @@ function Reports() {
                 </AreaChart>
               </ResponsiveContainer>
             ) : (
-              <div className="flex h-full items-center justify-center text-sm text-[#9296B5]">
+              <div className="flex h-full items-center justify-center text-sm text-[var(--text-secondary)]">
                 No project data available.
               </div>
             )}
@@ -838,12 +854,12 @@ function Reports() {
 
       {/* Team Performance */}
       {(reportType === "Overview" || reportType === "Team Performance") && (
-        <div className="rounded-2xl border border-[#292A45] bg-[#191A30] p-5 sm:p-6">
+        <div className={`${panelClass} p-5 sm:p-6`}>
           <SectionHeading
             title="Team Performance"
             description="Task contribution based on assigned project tasks"
             action={
-              <span className="rounded-lg bg-[#7547FF]/15 px-3 py-1.5 text-xs font-bold text-[#BCA7FF]">
+              <span className="rounded-lg bg-[#7547FF]/15 px-3 py-1.5 text-xs font-bold text-[#8B6CFF]">
                 {teamPerformance.length} Members
               </span>
             }
@@ -852,7 +868,7 @@ function Reports() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[650px] text-left">
               <thead>
-                <tr className="border-b border-[#343653] text-[10px] font-bold uppercase tracking-wider text-[#9296B5]">
+                <tr className="border-b border-[var(--border-color)] text-[10px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                   <th className="pb-4 pr-4">Team member</th>
                   <th className="pb-4 pr-4">Assigned tasks</th>
                   <th className="pb-4 pr-4">Completed</th>
@@ -865,49 +881,49 @@ function Reports() {
                 {teamPerformance.map((member, index) => (
                   <tr
                     key={member.id || member.email || member.name || index}
-                    className="border-b border-[#292A45] last:border-0"
+                    className="border-b border-[var(--border-color)] last:border-0"
                   >
                     <td className="py-4 pr-4">
                       <div className="flex items-center gap-3">
-                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#7547FF]/15 text-xs font-extrabold text-[#BCA7FF]">
+                        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#7547FF]/15 text-xs font-extrabold text-[#8B6CFF]">
                           {member.initials}
                         </div>
 
                         <div>
-                          <p className="text-sm font-bold text-[#F4F4FB]">
+                          <p className="text-sm font-bold text-[var(--text-primary)]">
                             {member.name}
                           </p>
-                          <p className="mt-0.5 text-xs text-[#9296B5]">
+                          <p className="mt-0.5 text-xs text-[var(--text-secondary)]">
                             {member.role}
                           </p>
                         </div>
                       </div>
                     </td>
 
-                    <td className="py-4 pr-4 text-sm font-bold text-[#C4C8DE]">
+                    <td className="py-4 pr-4 text-sm font-bold text-[var(--text-secondary)]">
                       {member.assigned}
                     </td>
 
-                    <td className="py-4 pr-4 text-sm font-bold text-emerald-400">
+                    <td className="py-4 pr-4 text-sm font-bold text-emerald-500">
                       {member.completed}
                     </td>
 
                     <td className="py-4 pr-4">
-                      <span className="rounded-lg bg-emerald-500/10 px-2.5 py-1.5 text-xs font-bold text-emerald-400">
+                      <span className="rounded-lg bg-emerald-500/10 px-2.5 py-1.5 text-xs font-bold text-emerald-500">
                         {member.assigned ? `${member.efficiency}%` : "—"}
                       </span>
                     </td>
 
                     <td className="py-4">
                       <div className="flex items-center gap-3">
-                        <div className="h-2 w-24 overflow-hidden rounded-full bg-[#292A45]">
+                        <div className="h-2 w-24 overflow-hidden rounded-full bg-[var(--border-color)]">
                           <div
                             className="h-full rounded-full bg-gradient-to-r from-[#7547FF] to-[#22C58B]"
                             style={{ width: `${member.efficiency}%` }}
                           />
                         </div>
 
-                        <span className="text-xs font-bold text-[#C4C8DE]">
+                        <span className="text-xs font-bold text-[var(--text-secondary)]">
                           {member.assigned ? `${member.efficiency}%` : "N/A"}
                         </span>
                       </div>
@@ -918,7 +934,7 @@ function Reports() {
             </table>
 
             {teamPerformance.length === 0 && (
-              <p className="py-10 text-center text-sm text-[#9296B5]">
+              <p className="py-10 text-center text-sm text-[var(--text-secondary)]">
                 No team members found. Add members in the Team section.
               </p>
             )}
@@ -958,17 +974,17 @@ function Reports() {
             </div>
           </div>
 
-          <div className="rounded-2xl border border-[#292A45] bg-[#191A30] p-6">
+          <div className={`${panelClass} p-6`}>
             <div className="mb-5 flex items-center gap-3">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-amber-400">
+              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-amber-500/15 text-amber-500">
                 <Zap size={21} />
               </div>
 
               <div>
-                <h3 className="font-heading text-base font-extrabold text-[#F4F4FB]">
+                <h3 className="font-heading text-base font-extrabold text-[var(--text-primary)]">
                   Key Insights
                 </h3>
-                <p className="text-xs text-[#9296B5]">
+                <p className="text-xs text-[var(--text-secondary)]">
                   Current workspace highlights
                 </p>
               </div>
@@ -976,12 +992,12 @@ function Reports() {
 
             <div className="space-y-4">
               <div className="flex gap-3">
-                <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-400" />
+                <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-emerald-500" />
                 <div>
-                  <p className="text-sm font-bold text-[#F4F4FB]">
+                  <p className="text-sm font-bold text-[var(--text-primary)]">
                     Task completion
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-[#9296B5]">
+                  <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
                     {taskStats.completed} tasks have been completed out of{" "}
                     {taskStats.total} recorded tasks.
                   </p>
@@ -989,12 +1005,12 @@ function Reports() {
               </div>
 
               <div className="flex gap-3">
-                <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-400" />
+                <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-amber-500" />
                 <div>
-                  <p className="text-sm font-bold text-[#F4F4FB]">
+                  <p className="text-sm font-bold text-[var(--text-primary)]">
                     Tasks needing attention
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-[#9296B5]">
+                  <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
                     {taskStats.review} tasks are waiting for review and{" "}
                     {taskStats.todo} are still in the To Do stage.
                   </p>
@@ -1002,12 +1018,12 @@ function Reports() {
               </div>
 
               <div className="flex gap-3">
-                <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-violet-400" />
+                <div className="mt-1 h-2 w-2 shrink-0 rounded-full bg-violet-500" />
                 <div>
-                  <p className="text-sm font-bold text-[#F4F4FB]">
+                  <p className="text-sm font-bold text-[var(--text-primary)]">
                     Team overview
                   </p>
-                  <p className="mt-1 text-xs leading-5 text-[#9296B5]">
+                  <p className="mt-1 text-xs leading-5 text-[var(--text-secondary)]">
                     {team.length} team members are registered in your workspace.
                   </p>
                 </div>
@@ -1018,12 +1034,12 @@ function Reports() {
       )}
 
       {/* Footer */}
-      <div className="flex flex-col items-center justify-between gap-2 border-t border-[#292A45] pt-5 sm:flex-row">
-        <p className="text-xs text-[#777D9D]">
+      <div className="flex flex-col items-center justify-between gap-2 border-t border-[var(--border-color)] pt-5 sm:flex-row">
+        <p className="text-xs text-[var(--text-muted)]">
           FLOWZEN Analytics · Workspace data
         </p>
 
-        <p className="flex items-center gap-1.5 text-xs text-[#777D9D]">
+        <p className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
           <CalendarDays size={13} />
           Current workspace overview
         </p>

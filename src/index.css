@@ -10,11 +10,124 @@
   --color-brand-500: #6366f1;
   --color-brand-600: #4f46e5;
   --color-brand-700: #4338ca;
-
-  --color-surface: #111225;
-  --color-ink: #f4f4fb;
-  --color-muted: #9296B5;
 }
+
+/* =========================================
+   GLOBAL THEME VARIABLES
+========================================= */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --app-bg: #111225;
+  --sidebar-bg: #191A30;
+  --topbar-bg: #191A30;
+  --card-bg: #1B1C32;
+  --card-hover: #22243D;
+  --input-bg: #141529;
+
+  --text-primary: #F4F4FB;
+  --text-secondary: #A5A6BD;
+  --text-muted: #777993;
+
+  --border-color: #292A45;
+  --scrollbar-bg: #191A30;
+  --scrollbar-thumb: #343653;
+  --scrollbar-hover: #555982;
+
+  --accent: #7547FF;
+  --accent-secondary: #5936D9;
+
+  --shadow-color: rgba(0, 0, 0, 0.18);
+}
+
+/* LIGHT THEME */
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --app-bg: #F5F6FA;
+  --sidebar-bg: #FFFFFF;
+  --topbar-bg: #FFFFFF;
+  --card-bg: #FFFFFF;
+  --card-hover: #F1F2F8;
+  --input-bg: #F8F9FC;
+
+  --text-primary: #202136;
+  --text-secondary: #555873;
+  --text-muted: #85879D;
+
+  --border-color: #E5E7EF;
+  --scrollbar-bg: #F1F2F7;
+  --scrollbar-thumb: #C5C8D6;
+  --scrollbar-hover: #A5A9BA;
+
+  --accent: #6941E8;
+  --accent-secondary: #5733CC;
+
+  --shadow-color: rgba(30, 35, 70, 0.07);
+}
+
+/* SYSTEM THEME */
+
+@media (prefers-color-scheme: light) {
+  :root[data-theme="system"] {
+    color-scheme: light;
+
+    --app-bg: #F5F6FA;
+    --sidebar-bg: #FFFFFF;
+    --topbar-bg: #FFFFFF;
+    --card-bg: #FFFFFF;
+    --card-hover: #F1F2F8;
+    --input-bg: #F8F9FC;
+
+    --text-primary: #202136;
+    --text-secondary: #555873;
+    --text-muted: #85879D;
+
+    --border-color: #E5E7EF;
+    --scrollbar-bg: #F1F2F7;
+    --scrollbar-thumb: #C5C8D6;
+    --scrollbar-hover: #A5A9BA;
+
+    --accent: #6941E8;
+    --accent-secondary: #5733CC;
+
+    --shadow-color: rgba(30, 35, 70, 0.07);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-theme="system"] {
+    color-scheme: dark;
+
+    --app-bg: #111225;
+    --sidebar-bg: #191A30;
+    --topbar-bg: #191A30;
+    --card-bg: #1B1C32;
+    --card-hover: #22243D;
+    --input-bg: #141529;
+
+    --text-primary: #F4F4FB;
+    --text-secondary: #A5A6BD;
+    --text-muted: #777993;
+
+    --border-color: #292A45;
+    --scrollbar-bg: #191A30;
+    --scrollbar-thumb: #343653;
+    --scrollbar-hover: #555982;
+
+    --accent: #7547FF;
+    --accent-secondary: #5936D9;
+
+    --shadow-color: rgba(0, 0, 0, 0.18);
+  }
+}
+
+/* =========================================
+   BASE STYLES
+========================================= */
 
 * {
   box-sizing: border-box;
@@ -22,24 +135,25 @@
 
 html {
   scroll-behavior: smooth;
-  background: #111225;
+  background: var(--app-bg);
 }
 
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: #111225;
-  color: #f4f4fb;
+  background: var(--app-bg);
+  color: var(--text-primary);
   font-family: "DM Sans", sans-serif;
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 #root {
   width: 100%;
   min-height: 100vh;
   margin: 0;
-  background: #111225;
+  background: var(--app-bg);
 }
 
 button,
@@ -58,27 +172,113 @@ button {
   color: #ffffff;
 }
 
-/* Dark scrollbar */
+/* =========================================
+   COMMON THEME ELEMENTS
+========================================= */
+
+header,
+aside {
+  border-color: var(--border-color) !important;
+}
+
+input,
+textarea,
+select {
+  color: var(--text-primary);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--text-muted);
+}
+
+/* =========================================
+   EXISTING FLOWZEN COMPONENT COLORS
+   Light theme compatibility
+========================================= */
+
+:root[data-theme="light"] [class*="bg-[#111225]"],
+:root[data-theme="light"] [class*="bg-[#141529]"] {
+  background-color: var(--app-bg) !important;
+}
+
+:root[data-theme="light"] [class*="bg-[#191A30]"],
+:root[data-theme="light"] [class*="bg-[#1B1C32]"],
+:root[data-theme="light"] [class*="bg-[#1D1E35]"] {
+  background-color: var(--card-bg) !important;
+}
+
+:root[data-theme="light"] [class*="bg-[#22243D]"],
+:root[data-theme="light"] [class*="bg-[#252640]"] {
+  background-color: var(--card-hover) !important;
+}
+
+:root[data-theme="light"] [class*="text-[#F4F4FB]"],
+:root[data-theme="light"] [class*="text-white"] {
+  color: var(--text-primary) !important;
+}
+
+:root[data-theme="light"] [class*="text-[#A5A6BD]"],
+:root[data-theme="light"] [class*="text-[#9296B5]"] {
+  color: var(--text-secondary) !important;
+}
+
+:root[data-theme="light"] [class*="text-[#777993]"] {
+  color: var(--text-muted) !important;
+}
+
+:root[data-theme="light"] [class*="border-[#292A45]"],
+:root[data-theme="light"] [class*="border-[#2A2B46]"] {
+  border-color: var(--border-color) !important;
+}
+
+:root[data-theme="light"] [class*="bg-[#141529]"] input,
+:root[data-theme="light"] input[class*="bg-[#141529]"],
+:root[data-theme="light"] textarea[class*="bg-[#141529]"],
+:root[data-theme="light"] select[class*="bg-[#141529]"] {
+  background-color: var(--input-bg) !important;
+  color: var(--text-primary) !important;
+}
+
+/* =========================================
+   SCROLLBAR
+========================================= */
+
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #343653;
+  background: var(--scrollbar-thumb);
   border-radius: 20px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #555982;
+  background: var(--scrollbar-hover);
 }
 
 ::-webkit-scrollbar-track {
-  background: #191A30;
+  background: var(--scrollbar-bg);
 }
 
-/* Dark layout separators */
+/* =========================================
+   THEME TRANSITIONS
+========================================= */
+
+body,
+#root,
 header,
-aside {
-  border-color: #292A45 !important;
+aside,
+main,
+section,
+article,
+input,
+textarea,
+select,
+button {
+  transition:
+    background-color 0.25s ease,
+    border-color 0.25s ease,
+    color 0.25s ease;
 }

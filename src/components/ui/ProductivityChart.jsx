@@ -10,7 +10,6 @@ import {
 } from "recharts";
 import {
   TrendingUp,
-  TrendingDown,
   ChevronDown,
   Activity,
   Target,
@@ -46,8 +45,20 @@ function CustomTooltip({ active, payload, label }) {
   if (!active || !payload?.length) return null;
 
   return (
-    <div className="rounded-xl border border-[#393957] bg-[#22243D] px-4 py-3 shadow-xl">
-      <p className="mb-2 text-[11px] font-semibold text-[#B8BED3]">{label}</p>
+    <div
+      className="min-w-[145px] rounded-xl border px-4 py-3 shadow-xl"
+      style={{
+        borderColor: "var(--border-color)",
+        backgroundColor: "var(--card-bg)",
+        color: "var(--text-primary)",
+      }}
+    >
+      <p
+        className="mb-2 text-[11px] font-semibold"
+        style={{ color: "var(--text-secondary)" }}
+      >
+        {label}
+      </p>
 
       {payload.map((item) => (
         <div key={item.dataKey} className="flex items-center gap-2 py-1">
@@ -55,8 +66,18 @@ function CustomTooltip({ active, payload, label }) {
             className="h-2 w-2 rounded-full"
             style={{ backgroundColor: item.color }}
           />
-          <span className="text-[11px] text-[#C4C8DE]">{item.name}</span>
-          <span className="ml-auto pl-4 text-[11px] font-bold text-white">
+
+          <span
+            className="text-[11px]"
+            style={{ color: "var(--text-secondary)" }}
+          >
+            {item.name}
+          </span>
+
+          <span
+            className="ml-auto pl-4 text-[11px] font-bold"
+            style={{ color: "var(--text-primary)" }}
+          >
             {item.value}
           </span>
         </div>
@@ -90,46 +111,56 @@ function ProductivityChart() {
       label: "Tasks Completed",
       value: totalCompleted,
       change: "+12.8%",
-      positive: true,
       icon: Target,
-      iconColor: "text-[#A78BFA]",
-      iconBg: "bg-[#7547FF]/15",
+      iconColor: "text-violet-500",
+      iconBg: "bg-violet-500/15",
     },
     {
       label: "Tasks Created",
       value: totalCreated,
       change: "+8.4%",
-      positive: true,
       icon: Activity,
-      iconColor: "text-[#38BDF8]",
-      iconBg: "bg-[#38BDF8]/15",
+      iconColor: "text-sky-500",
+      iconBg: "bg-sky-500/15",
     },
     {
       label: "Completion Rate",
       value: `${completionRate}%`,
       change: "+5.2%",
-      positive: true,
       icon: Clock3,
-      iconColor: "text-[#34D399]",
-      iconBg: "bg-[#34D399]/15",
+      iconColor: "text-emerald-500",
+      iconBg: "bg-emerald-500/15",
     },
   ];
 
   return (
-    <div className="rounded-2xl border border-[#292A45] bg-[#191A30] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.12)] sm:p-6">
+    <div
+      className="rounded-2xl border p-5 shadow-[0_8px_30px_rgba(0,0,0,0.08)] transition-colors duration-300 sm:p-6"
+      style={{
+        borderColor: "var(--border-color)",
+        backgroundColor: "var(--card-bg)",
+      }}
+    >
       {/* Header */}
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-heading text-base font-bold text-white">
+            <h3
+              className="font-heading text-base font-bold"
+              style={{ color: "var(--text-primary)" }}
+            >
               Productivity Overview
             </h3>
-            <span className="rounded-md bg-[#34D399]/10 px-2 py-1 text-[9px] font-bold text-[#34D399]">
+
+            <span className="rounded-md bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-500">
               LIVE
             </span>
           </div>
 
-          <p className="mt-1 text-[11px] text-[#9296B5]">
+          <p
+            className="mt-1 text-[11px]"
+            style={{ color: "var(--text-muted)" }}
+          >
             Track your team's productivity and task progress.
           </p>
         </div>
@@ -139,9 +170,15 @@ function ProductivityChart() {
           <button
             type="button"
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex h-9 items-center gap-2 rounded-xl border border-[#393957] bg-[#252640] px-3 text-[11px] font-semibold text-[#D5D7E8] transition hover:border-[#805AFF] hover:bg-[#2D2D4B]"
+            className="flex h-9 items-center gap-2 rounded-xl border px-3 text-[11px] font-semibold transition hover:border-violet-500 hover:text-violet-500"
+            style={{
+              borderColor: "var(--border-color)",
+              backgroundColor: "var(--input-bg)",
+              color: "var(--text-primary)",
+            }}
           >
             {period}
+
             <ChevronDown
               size={14}
               className={`transition-transform ${
@@ -151,7 +188,13 @@ function ProductivityChart() {
           </button>
 
           {dropdownOpen && (
-            <div className="absolute right-0 top-11 z-30 min-w-[120px] rounded-xl border border-[#393957] bg-[#252640] p-1.5 shadow-2xl">
+            <div
+              className="absolute right-0 top-11 z-30 min-w-[120px] rounded-xl border p-1.5 shadow-2xl"
+              style={{
+                borderColor: "var(--border-color)",
+                backgroundColor: "var(--card-bg)",
+              }}
+            >
               {periods.map((item) => (
                 <button
                   key={item}
@@ -162,9 +205,12 @@ function ProductivityChart() {
                   }}
                   className={`w-full rounded-lg px-3 py-2 text-left text-[11px] font-semibold transition ${
                     period === item
-                      ? "bg-[#7547FF]/20 text-[#BCA7FF]"
-                      : "text-[#C4C8DE] hover:bg-white/[0.06] hover:text-white"
+                      ? "bg-violet-500/15 text-violet-500"
+                      : "hover:bg-violet-500/10"
                   }`}
+                  style={
+                    period !== item ? { color: "var(--text-secondary)" } : {}
+                  }
                 >
                   {item}
                 </button>
@@ -182,10 +228,17 @@ function ProductivityChart() {
           return (
             <div
               key={stat.label}
-              className="rounded-xl border border-[#292A45] bg-[#20213A] p-3.5 transition hover:border-[#49416E]"
+              className="rounded-xl border p-3.5 transition hover:border-violet-500/30"
+              style={{
+                borderColor: "var(--border-color)",
+                backgroundColor: "var(--input-bg)",
+              }}
             >
               <div className="mb-3 flex items-center justify-between">
-                <span className="text-[10px] font-medium text-[#A0A4BF]">
+                <span
+                  className="text-[10px] font-medium"
+                  style={{ color: "var(--text-secondary)" }}
+                >
                   {stat.label}
                 </span>
 
@@ -197,11 +250,14 @@ function ProductivityChart() {
               </div>
 
               <div className="flex flex-wrap items-end justify-between gap-2">
-                <span className="font-heading text-2xl font-extrabold text-white">
+                <span
+                  className="font-heading text-2xl font-extrabold"
+                  style={{ color: "var(--text-primary)" }}
+                >
                   {stat.value}
                 </span>
 
-                <span className="flex items-center gap-1 rounded-md bg-[#34D399]/10 px-1.5 py-1 text-[9px] font-bold text-[#34D399]">
+                <span className="flex items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-1 text-[9px] font-bold text-emerald-500">
                   <TrendingUp size={11} />
                   {stat.change}
                 </span>
@@ -213,19 +269,32 @@ function ProductivityChart() {
 
       {/* Chart Legend */}
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-[11px] font-semibold text-[#D5D7E8]">
+        <p
+          className="text-[11px] font-semibold"
+          style={{ color: "var(--text-primary)" }}
+        >
           Task Activity
         </p>
 
         <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#8B5CF6]" />
-            <span className="text-[10px] text-[#A0A4BF]">Completed</span>
+            <span
+              className="text-[10px]"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Completed
+            </span>
           </div>
 
           <div className="flex items-center gap-2">
             <span className="h-2 w-2 rounded-full bg-[#38BDF8]" />
-            <span className="text-[10px] text-[#A0A4BF]">Created</span>
+            <span
+              className="text-[10px]"
+              style={{ color: "var(--text-secondary)" }}
+            >
+              Created
+            </span>
           </div>
         </div>
       </div>
@@ -256,7 +325,7 @@ function ProductivityChart() {
             </defs>
 
             <CartesianGrid
-              stroke="#30314D"
+              stroke="var(--border-color)"
               strokeDasharray="4 5"
               vertical={false}
             />
@@ -265,19 +334,28 @@ function ProductivityChart() {
               dataKey="day"
               axisLine={false}
               tickLine={false}
-              tick={{ fill: "#9296B5", fontSize: 10 }}
+              tick={{
+                fill: "var(--text-muted)",
+                fontSize: 10,
+              }}
               dy={10}
             />
 
             <YAxis
               axisLine={false}
               tickLine={false}
-              tick={{ fill: "#9296B5", fontSize: 10 }}
+              tick={{
+                fill: "var(--text-muted)",
+                fontSize: 10,
+              }}
             />
 
             <Tooltip
               content={<CustomTooltip />}
-              cursor={{ stroke: "#555078", strokeDasharray: "4 4" }}
+              cursor={{
+                stroke: "#8B5CF6",
+                strokeDasharray: "4 4",
+              }}
             />
 
             <Area
@@ -304,17 +382,24 @@ function ProductivityChart() {
       </div>
 
       {/* Footer */}
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#292A45] pt-4">
+      <div
+        className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t pt-4"
+        style={{ borderColor: "var(--border-color)" }}
+      >
         <div className="flex items-center gap-2">
-          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#7547FF]/15">
-            <TrendingUp size={14} className="text-[#A78BFA]" />
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-violet-500/15">
+            <TrendingUp size={14} className="text-violet-500" />
           </div>
-          <span className="text-[10px] text-[#A0A4BF]">
+
+          <span
+            className="text-[10px]"
+            style={{ color: "var(--text-secondary)" }}
+          >
             Productivity is improving
           </span>
         </div>
 
-        <span className="text-[10px] font-semibold text-[#BCA7FF]">
+        <span className="text-[10px] font-semibold text-violet-500">
           {completionRate}% completion rate
         </span>
       </div>

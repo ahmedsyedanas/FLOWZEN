@@ -1,4 +1,6 @@
 import { useMemo, useState, useEffect } from "react";
+import toast from "react-hot-toast";
+
 import {
   Search,
   Plus,
@@ -15,7 +17,6 @@ import {
   X,
   Pencil,
   Trash2,
-  AlertCircle,
   Sparkles,
   ChevronDown,
 } from "lucide-react";
@@ -155,6 +156,7 @@ function loadProjects() {
 
     if (saved) {
       const parsed = JSON.parse(saved);
+
       if (Array.isArray(parsed)) return parsed;
     }
   } catch (error) {
@@ -240,7 +242,6 @@ function Projects() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
   const [activeMenu, setActiveMenu] = useState(null);
-  const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [form, setForm] = useState({
     name: "",
@@ -250,17 +251,21 @@ function Projects() {
     deadline: "",
   });
 
+  // Save projects to localStorage
   useEffect(() => {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(projects));
     } catch (error) {
       console.error("Could not save FLOWZEN projects:", error);
+      toast.error("Unable to save projects. Storage may be full.");
     }
   }, [projects]);
 
+  // Filter and search projects
   const filteredProjects = useMemo(() => {
     return projects.filter((project) => {
       const status = project.status || "Planning";
+
       const matchesFilter =
         activeFilter === "All Projects" || status === activeFilter;
 
@@ -278,6 +283,7 @@ function Projects() {
     });
   }, [projects, activeFilter, search]);
 
+  // Dashboard statistics
   const stats = [
     {
       label: "Total Projects",
@@ -309,8 +315,10 @@ function Projects() {
     },
   ];
 
+  // Open create modal
   const openCreateModal = () => {
     setEditingProject(null);
+
     setForm({
       name: "",
       description: "",
@@ -318,9 +326,11 @@ function Projects() {
       status: "Planning",
       deadline: "",
     });
+
     setModalOpen(true);
   };
 
+  // Open edit modal
   const openEditModal = (project) => {
     setEditingProject(project);
 
@@ -336,74 +346,150 @@ function Projects() {
     setActiveMenu(null);
   };
 
+  // Create or update project
   const saveProject = (event) => {
     event.preventDefault();
 
-    if (!form.name.trim()) return;
-
-    if (editingProject) {
-      setProjects((current) =>
-        current.map((project) =>
-          project.id === editingProject.id
-            ? {
-                ...project,
-                name: form.name.trim(),
-                description: form.description.trim(),
-                category: form.category,
-                status: form.status,
-                deadline: form.deadline
-                  ? new Date(`${form.deadline}T12:00:00`).toLocaleDateString(
-                      "en-US",
-                      {
-                        month: "short",
-                        day: "2-digit",
-                        year: "numeric",
-                      },
-                    )
-                  : project.deadline,
-              }
-            : project,
-        ),
-      );
-    } else {
-      const newProject = {
-        id: Date.now(),
-        name: form.name.trim(),
-        description: form.description.trim(),
-        category: form.category,
-        status: form.status,
-        progress: 0,
-        tasks: 0,
-        completed: 0,
-        deadline: form.deadline
-          ? new Date(`${form.deadline}T12:00:00`).toLocaleDateString("en-US", {
-              month: "short",
-              day: "2-digit",
-              year: "numeric",
-            })
-          : "Not set",
-        members: [],
-        color: "violet",
-        taskRecords: [],
-      };
-
-      setProjects((current) => [newProject, ...current]);
+    if (!form.name.trim()) {
+      toast.error("Please enter a project name.");
+      return;
     }
 
-    setModalOpen(false);
+    try {
+      if (editingProject) {
+        setProjects((current) =>
+          current.map((project) =>
+            project.id === editingProject.id
+              ? {
+                  ...project,
+                  name: form.name.trim(),
+                  description: form.description.trim(),
+                  category: form.category,
+                  status: form.status,
+                  deadline: form.deadline
+                    ? new Date(`${form.deadline}T12:00:00`).toLocaleDateString(
+                        "en-US",
+                        {
+                          month: "short",
+                          day: "2-digit",
+                          year: "numeric",
+                        },
+                      )
+                    : project.deadline,
+                }
+              : project,
+          ),
+        );
+
+        toast.success("Project updated successfully!");
+      } else {
+        const newProject = {
+          id: Date.now(),
+          name: form.name.trim(),
+          description: form.description.trim(),
+          category: form.category,
+          status: form.status,
+          progress: 0,
+          tasks: 0,
+          completed: 0,
+          deadline: form.deadline
+            ? new Date(`${form.deadline}T12:00:00`).toLocaleDateString(
+                "en-US",
+                {
+                  month: "short",
+                  day: "2-digit",
+                  year: "numeric",
+                },
+              )
+            : "Not set",
+          members: [],
+          color: "violet",
+          taskRecords: [],
+        };
+
+        setProjects((current) => [newProject, ...current]);
+
+        toast.success("New project created successfully!");
+      }
+
+      setModalOpen(false);
+    } catch (error) {
+      console.error("Project operation failed:", error);
+      toast.error("Something went wrong. Please try again.");
+    }
   };
 
-  const deleteProject = () => {
-    if (!deleteTarget) return;
+  // Actual project deletion
+  const deleteProject = (project) => {
+    setProjects((current) => current.filter((item) => item.id !== project.id));
 
-    setProjects((current) =>
-      current.filter((project) => project.id !== deleteTarget.id),
-    );
-
-    setDeleteTarget(null);
     setActiveMenu(null);
+
+    if (selectedProject?.id === project.id) {
+      setSelectedProject(null);
+    }
+
+    toast.success(`"${project.name}" deleted successfully!`);
   };
 
+  // Toast-based delete confirmation
+  const requestDeleteProject = (project) => {
+    setActiveMenu(null);
+
+    toast.custom(
+      (t) => (
+        <div
+          className={`w-[min(360px,calc(100vw-32px))] rounded-2xl border border-[#3A3C5C] bg-[#191A30] p-4 shadow-2xl shadow-black/40 transition-all ${
+            t.visible ? "animate-enter" : "animate-leave"
+          }`}
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
+              <Trash2 size={19} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-bold text-white">Delete project?</h3>
+
+              <p className="mt-1 break-words text-xs leading-5 text-[#A2A6C0]">
+                Are you sure you want to delete{" "}
+                <span className="font-bold text-white">{project.name}</span>?
+                This action cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => toast.dismiss(t.id)}
+              className="rounded-lg border border-[#343653] px-4 py-2.5 text-xs font-bold text-[#A2A6C0] transition hover:bg-[#292B48] hover:text-white"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                toast.dismiss(t.id);
+                deleteProject(project);
+              }}
+              className="flex items-center gap-2 rounded-lg bg-rose-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-600"
+            >
+              <Trash2 size={13} />
+              Delete
+            </button>
+          </div>
+        </div>
+      ),
+      {
+        duration: Infinity,
+        position: "bottom-right",
+      },
+    );
+  };
+
+  // Open project details
   const openProject = (project) => {
     let taskRecords = project.taskRecords;
 
@@ -439,6 +525,7 @@ function Projects() {
     });
   };
 
+  // Return from project details
   const handleBackFromDetails = (updatedProject) => {
     if (updatedProject) {
       setProjects((current) =>
@@ -469,7 +556,6 @@ function Projects() {
   return (
     <div className="space-y-7 pb-10 text-[#F4F4FB]">
       {/* Header */}
-
       <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
         <div>
           <div className="mb-3 flex items-center gap-2 text-[10px] font-bold uppercase tracking-[1.8px] text-[#9296B5]">
@@ -489,6 +575,7 @@ function Projects() {
         </div>
 
         <button
+          type="button"
           onClick={openCreateModal}
           className="flex items-center justify-center gap-2 self-start rounded-xl bg-gradient-to-r from-[#7547FF] to-[#5936D9] px-5 py-3 text-xs font-bold text-white shadow-lg shadow-violet-950/30 transition hover:-translate-y-0.5 hover:shadow-violet-500/20"
         >
@@ -498,9 +585,8 @@ function Projects() {
       </section>
 
       {/* Stats */}
-
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat, index) => {
+        {stats.map((stat) => {
           const Icon = stat.icon;
 
           return (
@@ -535,12 +621,12 @@ function Projects() {
       </section>
 
       {/* Toolbar */}
-
       <section className="rounded-2xl border border-[#292A45] bg-[#191A30] p-4 sm:p-5">
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-2">
             {filters.map((filter) => (
               <button
+                type="button"
                 key={filter}
                 onClick={() => setActiveFilter(filter)}
                 className={`rounded-lg px-3 py-2.5 text-[10px] font-bold transition ${
@@ -567,6 +653,7 @@ function Projects() {
 
               {search && (
                 <button
+                  type="button"
                   onClick={() => setSearch("")}
                   className="text-[#9296B5] hover:text-white"
                 >
@@ -577,6 +664,7 @@ function Projects() {
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => {
                   setActiveFilter("All Projects");
                   setSearch("");
@@ -589,6 +677,7 @@ function Projects() {
 
               <div className="flex h-10 items-center rounded-xl border border-[#343653] bg-[#22243D] p-1">
                 <button
+                  type="button"
                   onClick={() => setView("grid")}
                   aria-label="Grid view"
                   className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${
@@ -601,6 +690,7 @@ function Projects() {
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => setView("list")}
                   aria-label="List view"
                   className={`flex h-8 w-9 items-center justify-center rounded-lg transition ${
@@ -618,7 +708,6 @@ function Projects() {
       </section>
 
       {/* Project Results */}
-
       <section>
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
@@ -652,6 +741,7 @@ function Projects() {
             </p>
 
             <button
+              type="button"
               onClick={() => {
                 setSearch("");
                 setActiveFilter("All Projects");
@@ -680,8 +770,8 @@ function Projects() {
                 <article
                   key={project.id}
                   className={`group relative rounded-2xl border border-[#292A45] bg-[#191A30] p-5 transition-all duration-300 hover:-translate-y-1 hover:border-[#49416E] hover:shadow-xl hover:shadow-black/15 sm:p-6 ${
-                    view === "list" ? "lg:flex lg:items-center lg:gap-8" : ""
-                  }`}
+                    activeMenu === project.id ? "z-40" : "z-0"
+                  } ${view === "list" ? "lg:flex lg:items-center lg:gap-8" : ""}`}
                 >
                   <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
                     <div className="flex min-w-0 items-center gap-3">
@@ -704,6 +794,7 @@ function Projects() {
 
                     <div className="relative shrink-0">
                       <button
+                        type="button"
                         onClick={() =>
                           setActiveMenu(
                             activeMenu === project.id ? null : project.id,
@@ -716,8 +807,9 @@ function Projects() {
                       </button>
 
                       {activeMenu === project.id && (
-                        <div className="absolute right-0 top-10 z-30 w-40 overflow-hidden rounded-xl border border-[#3A3C5C] bg-[#22243D] p-1.5 shadow-2xl shadow-black/30">
+                        <div className="absolute right-0 top-10 z-[100] w-44 overflow-hidden rounded-xl border border-[#3A3C5C] bg-[#22243D] p-1.5 shadow-2xl shadow-black/30">
                           <button
+                            type="button"
                             onClick={() => openEditModal(project)}
                             className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-[#C4C8DE] transition hover:bg-[#303251] hover:text-white"
                           >
@@ -726,10 +818,8 @@ function Projects() {
                           </button>
 
                           <button
-                            onClick={() => {
-                              setDeleteTarget(project);
-                              setActiveMenu(null);
-                            }}
+                            type="button"
+                            onClick={() => requestDeleteProject(project)}
                             className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-medium text-rose-300 transition hover:bg-rose-500/10"
                           >
                             <Trash2 size={14} />
@@ -805,6 +895,7 @@ function Projects() {
                   </div>
 
                   <button
+                    type="button"
                     onClick={() => openProject(project)}
                     className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-[#3A3C5C] bg-[#22243D] py-3 text-[11px] font-bold text-[#C4C8DE] transition hover:border-violet-500/40 hover:bg-violet-500/10 hover:text-violet-200"
                   >
@@ -819,7 +910,6 @@ function Projects() {
       </section>
 
       {/* Create / Edit Modal */}
-
       {modalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
           <div className="my-auto w-full max-w-[520px] rounded-2xl border border-[#3A3C5C] bg-[#191A30] shadow-2xl shadow-black/40">
@@ -828,6 +918,7 @@ function Projects() {
                 <h2 className="font-heading text-lg font-bold text-white">
                   {editingProject ? "Edit Project" : "Create Project"}
                 </h2>
+
                 <p className="mt-1 text-xs text-[#9296B5]">
                   {editingProject
                     ? "Update your project information."
@@ -836,6 +927,7 @@ function Projects() {
               </div>
 
               <button
+                type="button"
                 onClick={() => setModalOpen(false)}
                 className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#292B48] text-[#A2A6C0] transition hover:bg-[#383A59] hover:text-white"
               >
@@ -895,6 +987,7 @@ function Projects() {
                       <option>Research</option>
                       <option>General</option>
                     </select>
+
                     <ChevronDown
                       size={15}
                       className="pointer-events-none absolute right-3 top-3.5 text-[#9296B5]"
@@ -921,6 +1014,7 @@ function Projects() {
                       <option>At Risk</option>
                       <option>On Hold</option>
                     </select>
+
                     <ChevronDown
                       size={15}
                       className="pointer-events-none absolute right-3 top-3.5 text-[#9296B5]"
@@ -962,44 +1056,6 @@ function Projects() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
-
-      {/* Delete Confirmation */}
-
-      {deleteTarget && (
-        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-[400px] rounded-2xl border border-[#3A3C5C] bg-[#191A30] p-6 shadow-2xl shadow-black/40">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
-              <AlertCircle size={23} />
-            </div>
-
-            <h3 className="mt-5 text-base font-bold text-white">
-              Delete this project?
-            </h3>
-
-            <p className="mt-2 text-xs leading-6 text-[#9296B5]">
-              Are you sure you want to delete{" "}
-              <span className="font-bold text-white">{deleteTarget.name}</span>?
-              This action cannot be undone.
-            </p>
-
-            <div className="mt-6 flex gap-3">
-              <button
-                onClick={() => setDeleteTarget(null)}
-                className="flex-1 rounded-xl border border-[#343653] py-3 text-xs font-bold text-[#A2A6C0] transition hover:bg-[#292B48] hover:text-white"
-              >
-                Cancel
-              </button>
-
-              <button
-                onClick={deleteProject}
-                className="flex-1 rounded-xl bg-rose-500 py-3 text-xs font-bold text-white transition hover:bg-rose-600"
-              >
-                Delete Project
-              </button>
-            </div>
           </div>
         </div>
       )}

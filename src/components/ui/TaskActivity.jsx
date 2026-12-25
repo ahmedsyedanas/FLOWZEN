@@ -125,21 +125,33 @@ function TaskActivity() {
     : filteredActivities.slice(0, 4);
 
   return (
-    <div className="rounded-2xl border border-[#292A45] bg-[#191A30] p-5 shadow-[0_8px_30px_rgba(0,0,0,0.12)] sm:p-6">
+    <div
+      className="rounded-2xl border p-5 shadow-[0_8px_30px_rgba(0,0,0,0.08)] transition-colors duration-300 sm:p-6"
+      style={{
+        borderColor: "var(--border-color)",
+        backgroundColor: "var(--card-bg)",
+      }}
+    >
       {/* Header */}
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h3 className="font-heading text-base font-bold text-white">
+            <h3
+              className="font-heading text-base font-bold"
+              style={{ color: "var(--text-primary)" }}
+            >
               Recent Activity
             </h3>
 
-            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-[#7547FF]/15 px-1.5 text-[9px] font-bold text-[#BCA7FF]">
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-violet-500/15 px-1.5 text-[9px] font-bold text-violet-500">
               {activities.length}
             </span>
           </div>
 
-          <p className="mt-1 text-[11px] text-[#9296B5]">
+          <p
+            className="mt-1 text-[11px]"
+            style={{ color: "var(--text-muted)" }}
+          >
             Stay updated with your team's latest work.
           </p>
         </div>
@@ -147,7 +159,8 @@ function TaskActivity() {
         <button
           type="button"
           onClick={() => navigate("/reports")}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9296B5] transition hover:bg-[#292A45] hover:text-white"
+          className="flex h-8 w-8 items-center justify-center rounded-lg transition hover:bg-violet-500/10 hover:text-violet-500"
+          style={{ color: "var(--text-muted)" }}
           title="View reports"
         >
           <MoreHorizontal size={19} />
@@ -167,8 +180,17 @@ function TaskActivity() {
             className={`rounded-lg px-3 py-1.5 text-[10px] font-semibold transition ${
               filter === item
                 ? "bg-[#7547FF] text-white shadow-[0_3px_12px_rgba(117,71,255,0.25)]"
-                : "border border-[#343550] bg-[#20213A] text-[#A7ABC5] hover:border-[#62518F] hover:text-white"
+                : "border hover:border-violet-500/50 hover:text-violet-500"
             }`}
+            style={
+              filter === item
+                ? {}
+                : {
+                    borderColor: "var(--border-color)",
+                    backgroundColor: "var(--input-bg)",
+                    color: "var(--text-secondary)",
+                  }
+            }
           >
             {item}
           </button>
@@ -185,7 +207,13 @@ function TaskActivity() {
             return (
               <div
                 key={activity.id}
-                className="group flex gap-3 rounded-xl px-2 py-3 transition hover:bg-[#22233D]"
+                className="group flex gap-3 rounded-xl px-2 py-3 transition"
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.backgroundColor = "var(--card-hover)";
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.backgroundColor = "transparent";
+                }}
               >
                 {/* Avatar */}
                 <div className="relative shrink-0">
@@ -196,29 +224,44 @@ function TaskActivity() {
                   </div>
 
                   {index !== visibleActivities.length - 1 && (
-                    <div className="absolute left-1/2 top-11 h-5 w-px -translate-x-1/2 bg-[#343550]" />
+                    <div
+                      className="absolute left-1/2 top-11 h-5 w-px -translate-x-1/2"
+                      style={{ backgroundColor: "var(--border-color)" }}
+                    />
                   )}
                 </div>
 
                 {/* Content */}
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] leading-5 text-[#C4C8DE]">
-                    <span className="font-bold text-white">
+                  <p
+                    className="text-[11px] leading-5"
+                    style={{ color: "var(--text-secondary)" }}
+                  >
+                    <span
+                      className="font-bold"
+                      style={{ color: "var(--text-primary)" }}
+                    >
                       {activity.name}
                     </span>{" "}
                     {activity.action}{" "}
-                    <span className="font-semibold text-[#BCA7FF]">
+                    <span className="font-semibold text-violet-500">
                       {activity.target}
                     </span>
                   </p>
 
                   <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    <span className="flex items-center gap-1 text-[9px] text-[#858AA9]">
+                    <span
+                      className="flex items-center gap-1 text-[9px]"
+                      style={{ color: "var(--text-muted)" }}
+                    >
                       <FolderKanban size={11} />
                       {activity.project}
                     </span>
 
-                    <span className="flex items-center gap-1 text-[9px] text-[#858AA9]">
+                    <span
+                      className="flex items-center gap-1 text-[9px]"
+                      style={{ color: "var(--text-muted)" }}
+                    >
                       <Clock3 size={11} />
                       {activity.time}
                     </span>
@@ -236,12 +279,27 @@ function TaskActivity() {
             );
           })
         ) : (
-          <div className="rounded-xl border border-dashed border-[#393957] py-10 text-center">
-            <Activity size={25} className="mx-auto text-[#777C9D]" />
-            <p className="mt-3 text-xs font-semibold text-white">
+          <div
+            className="rounded-xl border border-dashed py-10 text-center"
+            style={{ borderColor: "var(--border-color)" }}
+          >
+            <Activity
+              size={25}
+              className="mx-auto"
+              style={{ color: "var(--text-muted)" }}
+            />
+
+            <p
+              className="mt-3 text-xs font-semibold"
+              style={{ color: "var(--text-primary)" }}
+            >
               No activity found
             </p>
-            <p className="mt-1 text-[10px] text-[#9296B5]">
+
+            <p
+              className="mt-1 text-[10px]"
+              style={{ color: "var(--text-muted)" }}
+            >
               Try selecting another activity filter.
             </p>
           </div>
@@ -253,9 +311,14 @@ function TaskActivity() {
         <button
           type="button"
           onClick={() => setShowAll(!showAll)}
-          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-[#343550] bg-[#20213A] py-3 text-[10px] font-semibold text-[#BCA7FF] transition hover:border-[#7547FF] hover:bg-[#7547FF]/10 hover:text-white"
+          className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border py-3 text-[10px] font-semibold text-violet-500 transition hover:border-violet-500 hover:bg-violet-500/10"
+          style={{
+            borderColor: "var(--border-color)",
+            backgroundColor: "var(--input-bg)",
+          }}
         >
           {showAll ? "Show less" : "View all activity"}
+
           <ArrowUpRight
             size={13}
             className={`transition-transform ${showAll ? "rotate-180" : ""}`}

@@ -1,4 +1,5 @@
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { Toaster } from "react-hot-toast";
 
 import AppLayout from "./layouts/AppLayout";
 
@@ -16,6 +17,40 @@ import Documents from "./pages/Documents/Documents";
 function App() {
   return (
     <BrowserRouter>
+      <Toaster
+        position="bottom-right"
+        reverseOrder={false}
+        gutter={10}
+        toastOptions={{
+          duration: 3500,
+
+          style: {
+            background: "#191A30",
+            color: "#F4F4FB",
+            border: "1px solid #30314D",
+            borderRadius: "12px",
+            padding: "14px 18px",
+            fontSize: "13px",
+            fontWeight: "500",
+            boxShadow: "0 10px 35px rgba(0, 0, 0, 0.25)",
+          },
+
+          success: {
+            iconTheme: {
+              primary: "#22C55E",
+              secondary: "#FFFFFF",
+            },
+          },
+
+          error: {
+            iconTheme: {
+              primary: "#EF4444",
+              secondary: "#FFFFFF",
+            },
+          },
+        }}
+      />
+
       <Routes>
         <Route element={<AppLayout />}>
           <Route path="/" element={<Dashboard />} />

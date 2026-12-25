@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import {
   Target,
   Plus,
@@ -9,7 +10,6 @@ import {
   Trash2,
   X,
   Check,
-  ChevronDown,
   CalendarDays,
   TrendingUp,
   Trophy,
@@ -166,6 +166,7 @@ function getStatus(goal) {
   if (progress === 100) return "Completed";
   if (goal.status === "At Risk") return "At Risk";
   if (progress === 0) return "Not Started";
+
   return "In Progress";
 }
 
@@ -200,6 +201,138 @@ function formatDate(date) {
   });
 }
 
+/* Reusable delete confirmation toast */
+function showDeleteConfirmation({ title, description, onConfirm }) {
+  toast.custom(
+    (t) => (
+      <div className="w-[min(360px,calc(100vw-32px))] rounded-2xl border border-[#3A3C5C] bg-[#191A30] p-4 shadow-2xl shadow-black/40">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
+            <Trash2 size={19} />
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <h3 className="text-sm font-bold text-white">{title}</h3>
+
+            <p className="mt-1 break-words text-xs leading-5 text-[#A2A6C0]">
+              {description}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-4 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={() => toast.dismiss(t.id)}
+            className="rounded-lg border border-[#343653] px-4 py-2.5 text-xs font-bold text-[#A2A6C0] transition hover:bg-[#292B48] hover:text-white"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              toast.dismiss(t.id);
+              onConfirm();
+            }}
+            className="flex items-center gap-2 rounded-lg bg-rose-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-600"
+          >
+            <Trash2 size={13} />
+            Delete
+          </button>
+        </div>
+      </div>
+    ),
+    {
+      duration: Infinity,
+      position: "bottom-right",
+    },
+  );
+}
+
+/* Theme compatibility */
+const themeStyles = `
+  html[data-theme="light"] .flowzen-goals {
+    color: #20233A;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="bg-[#191A30]"],
+  html[data-theme="light"] .flowzen-goals [class~="bg-[#252640]"],
+  html[data-theme="light"] .flowzen-goals [class~="bg-[#20213A]"] {
+    background-color: #FFFFFF;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="bg-[#22243D]"],
+  html[data-theme="light"] .flowzen-goals [class~="bg-[#1C1D34]"] {
+    background-color: #F5F6FA;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="bg-[#30314D]"] {
+    background-color: #E8EAF2;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="text-white"] {
+    color: #20233A;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="text-[#D8DAEA]"],
+  html[data-theme="light"] .flowzen-goals [class~="text-[#D4D6E8]"],
+  html[data-theme="light"] .flowzen-goals [class~="text-[#C4C8DE]"] {
+    color: #454B63;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="text-[#9296B5]"],
+  html[data-theme="light"] .flowzen-goals [class~="text-[#858BAA]"],
+  html[data-theme="light"] .flowzen-goals [class~="text-[#A5AAC6]"],
+  html[data-theme="light"] .flowzen-goals [class~="text-[#777D9D]"] {
+    color: #737B91;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="border-[#292A45]"],
+  html[data-theme="light"] .flowzen-goals [class~="border-[#393957]"] {
+    border-color: #E3E6EF;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="border-[#514578]"] {
+    border-color: #CFC5F5;
+  }
+
+  html[data-theme="light"] .flowzen-goals input:not([type="range"]),
+  html[data-theme="light"] .flowzen-goals textarea,
+  html[data-theme="light"] .flowzen-goals select {
+    background-color: #F5F6FA;
+    color: #20233A;
+    border-color: #DDE1EC;
+  }
+
+  html[data-theme="light"] .flowzen-goals input::placeholder,
+  html[data-theme="light"] .flowzen-goals textarea::placeholder {
+    color: #9298AA;
+  }
+
+  html[data-theme="light"] .flowzen-goals option {
+    background-color: #FFFFFF;
+    color: #20233A;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="hover:bg-[#30314F]"]:hover,
+  html[data-theme="light"] .flowzen-goals [class~="hover:bg-[#252640]"]:hover {
+    background-color: #EEEAFB;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="bg-[#20213A]"] {
+    background-color: #F7F7FC;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="bg-[#17182E]/70"] {
+    background-color: #E6E7F0;
+  }
+
+  html[data-theme="light"] .flowzen-goals [class~="border-dashed"] {
+    border-color: #D5D8E5;
+  }
+`;
+
 function GoalModal({ goal, onClose, onSave }) {
   const [form, setForm] = useState(() =>
     goal
@@ -216,7 +349,10 @@ function GoalModal({ goal, onClose, onSave }) {
   );
 
   const updateField = (field, value) => {
-    setForm((current) => ({ ...current, [field]: value }));
+    setForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
   };
 
   const updateKeyResult = (id, field, value) => {
@@ -233,16 +369,32 @@ function GoalModal({ goal, onClose, onSave }) {
       ...current,
       keyResults: [
         ...current.keyResults,
-        { id: Date.now() + Math.random(), title: "", progress: 0 },
+        {
+          id: Date.now() + Math.random(),
+          title: "",
+          progress: 0,
+        },
       ],
     }));
   };
 
   const removeKeyResult = (id) => {
-    setForm((current) => ({
-      ...current,
-      keyResults: current.keyResults.filter((item) => item.id !== id),
-    }));
+    const result = form.keyResults.find((item) => item.id === id);
+
+    if (!result) return;
+
+    showDeleteConfirmation({
+      title: "Remove key result?",
+      description: `Are you sure you want to remove "${result.title || "this key result"}"?`,
+      onConfirm: () => {
+        setForm((current) => ({
+          ...current,
+          keyResults: current.keyResults.filter((item) => item.id !== id),
+        }));
+
+        toast.success("Key result removed.");
+      },
+    });
   };
 
   const handleSubmit = (event) => {
@@ -250,7 +402,18 @@ function GoalModal({ goal, onClose, onSave }) {
 
     const validResults = form.keyResults.filter((item) => item.title.trim());
 
-    if (!form.title.trim() || !form.owner.trim() || validResults.length === 0) {
+    if (!form.title.trim()) {
+      toast.error("Please enter an objective title.");
+      return;
+    }
+
+    if (!form.owner.trim()) {
+      toast.error("Please enter an owner name.");
+      return;
+    }
+
+    if (validResults.length === 0) {
+      toast.error("Please add at least one key result.");
       return;
     }
 
@@ -270,19 +433,23 @@ function GoalModal({ goal, onClose, onSave }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
+    <div className="flowzen-goals fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-black/70 p-4 backdrop-blur-sm">
+      <style>{themeStyles}</style>
+
       <div className="my-auto w-full max-w-[650px] overflow-hidden rounded-3xl border border-[#393957] bg-[#191A30] shadow-2xl">
         <div className="flex items-center justify-between border-b border-[#292A45] px-6 py-5">
           <div>
             <h2 className="text-lg font-bold text-white">
               {goal ? "Edit Objective" : "Create New Objective"}
             </h2>
+
             <p className="mt-1 text-xs text-[#9296B5]">
               Define your objective and measurable key results.
             </p>
           </div>
 
           <button
+            type="button"
             onClick={onClose}
             className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#252640] text-[#AEB4D0] transition hover:bg-[#35304F] hover:text-white"
           >
@@ -298,6 +465,7 @@ function GoalModal({ goal, onClose, onSave }) {
             <label className="mb-2 block text-xs font-semibold text-[#D8DAEA]">
               Objective title *
             </label>
+
             <input
               required
               value={form.title}
@@ -311,6 +479,7 @@ function GoalModal({ goal, onClose, onSave }) {
             <label className="mb-2 block text-xs font-semibold text-[#D8DAEA]">
               Description
             </label>
+
             <textarea
               rows={3}
               value={form.description}
@@ -325,6 +494,7 @@ function GoalModal({ goal, onClose, onSave }) {
               <label className="mb-2 block text-xs font-semibold text-[#D8DAEA]">
                 Owner *
               </label>
+
               <input
                 required
                 value={form.owner}
@@ -338,6 +508,7 @@ function GoalModal({ goal, onClose, onSave }) {
               <label className="mb-2 block text-xs font-semibold text-[#D8DAEA]">
                 Department
               </label>
+
               <select
                 value={form.department}
                 onChange={(e) => updateField("department", e.target.value)}
@@ -353,6 +524,7 @@ function GoalModal({ goal, onClose, onSave }) {
               <label className="mb-2 block text-xs font-semibold text-[#D8DAEA]">
                 Time period
               </label>
+
               <select
                 value={form.period}
                 onChange={(e) => updateField("period", e.target.value)}
@@ -374,6 +546,7 @@ function GoalModal({ goal, onClose, onSave }) {
               <label className="mb-2 block text-xs font-semibold text-[#D8DAEA]">
                 Priority
               </label>
+
               <select
                 value={form.priority}
                 onChange={(e) => updateField("priority", e.target.value)}
@@ -389,6 +562,7 @@ function GoalModal({ goal, onClose, onSave }) {
               <label className="mb-2 block text-xs font-semibold text-[#D8DAEA]">
                 Target deadline
               </label>
+
               <input
                 type="date"
                 value={form.dueDate}
@@ -402,6 +576,7 @@ function GoalModal({ goal, onClose, onSave }) {
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h3 className="text-sm font-bold text-white">Key Results</h3>
+
                 <p className="mt-1 text-[11px] text-[#9296B5]">
                   Add measurable outcomes for this objective.
                 </p>
@@ -428,6 +603,7 @@ function GoalModal({ goal, onClose, onSave }) {
                         type="button"
                         onClick={() => removeKeyResult(result.id)}
                         className="text-[#9296B5] transition hover:text-[#FF7C8B]"
+                        title="Remove key result"
                       >
                         <Trash2 size={14} />
                       </button>
@@ -458,6 +634,7 @@ function GoalModal({ goal, onClose, onSave }) {
                       }
                       className="h-1.5 flex-1 cursor-pointer accent-[#8B72FF]"
                     />
+
                     <span className="w-10 text-right text-xs font-bold text-[#C2B2FF]">
                       {result.progress}%
                     </span>
@@ -510,22 +687,34 @@ function Goals() {
   const [menuGoal, setMenuGoal] = useState(null);
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(goals));
+    } catch {
+      toast.error("Unable to save goals. Storage may be full.");
+    }
   }, [goals]);
 
   const stats = useMemo(() => {
     const total = goals.length;
+
     const completed = goals.filter(
       (goal) => getStatus(goal) === "Completed",
     ).length;
+
     const atRisk = goals.filter((goal) => getStatus(goal) === "At Risk").length;
+
     const average = total
       ? Math.round(
           goals.reduce((sum, goal) => sum + getProgress(goal), 0) / total,
         )
       : 0;
 
-    return { total, completed, atRisk, average };
+    return {
+      total,
+      completed,
+      atRisk,
+      average,
+    };
   }, [goals]);
 
   const filteredGoals = useMemo(() => {
@@ -557,11 +746,19 @@ function Goals() {
           goal.id === editingGoal.id ? { ...data, id: goal.id } : goal,
         ),
       );
+
+      toast.success("Objective updated successfully.");
     } else {
       setGoals((current) => [
-        { ...data, id: Date.now(), status: "In Progress" },
+        {
+          ...data,
+          id: Date.now(),
+          status: "In Progress",
+        },
         ...current,
       ]);
+
+      toast.success("New objective created successfully.");
     }
 
     setModalOpen(false);
@@ -569,12 +766,20 @@ function Goals() {
   };
 
   const deleteGoal = (id) => {
-    if (!window.confirm("Are you sure you want to delete this objective?")) {
-      return;
-    }
-
     setGoals((current) => current.filter((goal) => goal.id !== id));
     setMenuGoal(null);
+
+    toast.success("Objective deleted successfully.");
+  };
+
+  const requestDeleteGoal = (goal) => {
+    setMenuGoal(null);
+
+    showDeleteConfirmation({
+      title: "Delete objective?",
+      description: `Are you sure you want to delete "${goal.title}"? This action cannot be undone.`,
+      onConfirm: () => deleteGoal(goal.id),
+    });
   };
 
   const openEdit = (goal) => {
@@ -588,8 +793,41 @@ function Goals() {
     setModalOpen(true);
   };
 
+  const statsItems = [
+    {
+      label: "Total Objectives",
+      value: stats.total,
+      icon: Target,
+      color: "#A88AFF",
+      detail: "Across all departments",
+    },
+    {
+      label: "Completed Goals",
+      value: stats.completed,
+      icon: Trophy,
+      color: "#45D6A6",
+      detail: "Successfully achieved",
+    },
+    {
+      label: "Average Progress",
+      value: `${stats.average}%`,
+      icon: TrendingUp,
+      color: "#61A8FF",
+      detail: "Overall completion",
+    },
+    {
+      label: "At Risk",
+      value: stats.atRisk,
+      icon: Flag,
+      color: "#FFAD67",
+      detail: "Need your attention",
+    },
+  ];
+
   return (
-    <div className="space-y-7 pb-10 text-white">
+    <div className="flowzen-goals space-y-7 pb-10 text-white">
+      <style>{themeStyles}</style>
+
       {/* Header */}
       <div className="flex flex-col justify-between gap-5 xl:flex-row xl:items-center">
         <div>
@@ -619,36 +857,7 @@ function Goals() {
 
       {/* Stats */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        {[
-          {
-            label: "Total Objectives",
-            value: stats.total,
-            icon: Target,
-            color: "#A88AFF",
-            detail: "Across all departments",
-          },
-          {
-            label: "Completed Goals",
-            value: stats.completed,
-            icon: Trophy,
-            color: "#45D6A6",
-            detail: "Successfully achieved",
-          },
-          {
-            label: "Average Progress",
-            value: `${stats.average}%`,
-            icon: TrendingUp,
-            color: "#61A8FF",
-            detail: "Overall completion",
-          },
-          {
-            label: "At Risk",
-            value: stats.atRisk,
-            icon: Flag,
-            color: "#FFAD67",
-            detail: "Need your attention",
-          },
-        ].map((stat) => {
+        {statsItems.map((stat) => {
           const Icon = stat.icon;
 
           return (
@@ -660,6 +869,7 @@ function Goals() {
                 <p className="text-[11px] font-semibold text-[#A5AAC6]">
                   {stat.label}
                 </p>
+
                 <div
                   className="flex h-9 w-9 items-center justify-center rounded-xl"
                   style={{
@@ -695,6 +905,7 @@ function Goals() {
               <p className="text-sm font-bold text-white">
                 Workspace goal performance
               </p>
+
               <p className="mt-1 max-w-lg text-xs leading-relaxed text-[#C0B9E0]">
                 Your workspace is currently averaging {stats.average}% progress
                 across {stats.total} objectives.
@@ -705,8 +916,10 @@ function Goals() {
           <div className="relative min-w-[150px]">
             <div className="mb-2 flex items-center justify-between text-[10px] font-semibold">
               <span className="text-[#C4B9ED]">Overall progress</span>
+
               <span className="text-white">{stats.average}%</span>
             </div>
+
             <div className="h-2 overflow-hidden rounded-full bg-[#17182E]/70">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-[#A78BFA] to-[#67A7FF] transition-all duration-500"
@@ -724,6 +937,7 @@ function Goals() {
             size={17}
             className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#858BAA]"
           />
+
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -735,6 +949,7 @@ function Goals() {
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-10 items-center gap-2 rounded-xl border border-[#292A45] bg-[#191A30] px-3">
             <SlidersHorizontal size={14} className="text-[#A995FF]" />
+
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
@@ -750,12 +965,14 @@ function Goals() {
 
           <div className="flex h-10 items-center gap-2 rounded-xl border border-[#292A45] bg-[#191A30] px-3">
             <CalendarDays size={14} className="text-[#A995FF]" />
+
             <select
               value={periodFilter}
               onChange={(e) => setPeriodFilter(e.target.value)}
               className="max-w-[115px] bg-transparent text-[11px] font-semibold text-[#D4D6E8] outline-none"
             >
               <option value="All">All periods</option>
+
               {["Q1 2027", "Q2 2027", "Q3 2027", "Q4 2027", "Annual 2027"].map(
                 (period) => (
                   <option key={period}>{period}</option>
@@ -796,6 +1013,7 @@ function Goals() {
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-bold text-white">All Objectives</h2>
+
           <p className="mt-1 text-[10px] text-[#858BAA]">
             Showing {filteredGoals.length} of {goals.length} objectives
           </p>
@@ -812,12 +1030,15 @@ function Goals() {
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#7547FF]/15 text-[#B9A4FF]">
             <Crosshair size={25} />
           </div>
+
           <h3 className="mt-4 text-sm font-bold text-white">
             No objectives found
           </h3>
+
           <p className="mt-2 text-xs text-[#858BAA]">
             Try changing your filters or create a new objective.
           </p>
+
           <button
             onClick={openCreate}
             className="mt-5 rounded-xl bg-[#7547FF] px-4 py-2.5 text-xs font-bold text-white transition hover:bg-[#653BE6]"
@@ -836,11 +1057,14 @@ function Goals() {
           {filteredGoals.map((goal) => {
             const progress = getProgress(goal);
             const status = getStatus(goal);
+            const isMenuOpen = menuGoal === goal.id;
 
             return (
               <div
                 key={goal.id}
                 className={`group relative rounded-2xl border border-[#292A45] bg-[#191A30] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#514578] hover:shadow-xl hover:shadow-black/10 ${
+                  isMenuOpen ? "z-40" : "z-0"
+                } ${
                   view === "list"
                     ? "flex flex-col gap-5 lg:flex-row lg:items-center"
                     : ""
@@ -866,28 +1090,28 @@ function Goals() {
                       </span>
                     </div>
 
-                    <div className="relative">
+                    <div className="relative shrink-0">
                       <button
-                        onClick={() =>
-                          setMenuGoal(menuGoal === goal.id ? null : goal.id)
-                        }
+                        onClick={() => setMenuGoal(isMenuOpen ? null : goal.id)}
                         className="flex h-8 w-8 items-center justify-center rounded-lg text-[#9296B5] transition hover:bg-[#30314F] hover:text-white"
+                        aria-label="Objective actions"
                       >
                         <MoreHorizontal size={18} />
                       </button>
 
-                      {menuGoal === goal.id && (
-                        <div className="absolute right-0 top-9 z-30 w-36 rounded-xl border border-[#393957] bg-[#252640] p-1.5 shadow-xl">
+                      {isMenuOpen && (
+                        <div className="absolute right-0 top-9 z-[100] max-h-48 w-40 overflow-y-auto rounded-xl border border-[#393957] bg-[#252640] p-1.5 shadow-xl">
                           <button
                             onClick={() => openEdit(goal)}
-                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#D8DAEA] transition hover:bg-[#35304F]"
+                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-[#D8DAEA] transition hover:bg-[#35304F]"
                           >
                             <Pencil size={13} />
                             Edit
                           </button>
+
                           <button
-                            onClick={() => deleteGoal(goal.id)}
-                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-[#FF8995] transition hover:bg-[#FF6B7A]/10"
+                            onClick={() => requestDeleteGoal(goal)}
+                            className="flex w-full items-center gap-2 rounded-lg px-3 py-2.5 text-left text-xs font-semibold text-[#FF8995] transition hover:bg-[#FF6B7A]/10"
                           >
                             <Trash2 size={13} />
                             Delete
@@ -906,6 +1130,7 @@ function Goals() {
                       <h3 className="text-sm font-bold leading-snug text-white transition group-hover:text-[#C7B6FF]">
                         {goal.title}
                       </h3>
+
                       <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#9296B5]">
                         {goal.description || "No description provided."}
                       </p>
@@ -917,6 +1142,7 @@ function Goals() {
                       <Users size={13} className="text-[#A995FF]" />
                       {goal.owner}
                     </span>
+
                     <span className="flex items-center gap-1.5">
                       <CalendarDays size={13} className="text-[#A995FF]" />
                       {goal.period}
@@ -928,6 +1154,7 @@ function Goals() {
                       <span className="text-[10px] font-semibold text-[#A5AAC6]">
                         Overall progress
                       </span>
+
                       <span className="text-xs font-extrabold text-white">
                         {progress}%
                       </span>
@@ -946,6 +1173,7 @@ function Goals() {
                       <span className="text-[10px] font-bold uppercase tracking-wider text-[#9296B5]">
                         Key Results
                       </span>
+
                       <span className="text-[10px] font-semibold text-[#A995FF]">
                         {goal.keyResults?.length || 0} outcomes
                       </span>
@@ -958,14 +1186,18 @@ function Goals() {
                             <span className="min-w-0 truncate text-[10px] text-[#C4C8DE]">
                               {result.title}
                             </span>
+
                             <span className="shrink-0 text-[10px] font-bold text-[#A5AAC6]">
                               {result.progress}%
                             </span>
                           </div>
+
                           <div className="h-1 overflow-hidden rounded-full bg-[#30314D]">
                             <div
                               className="h-full rounded-full bg-[#8B72FF]"
-                              style={{ width: `${result.progress}%` }}
+                              style={{
+                                width: `${result.progress}%`,
+                              }}
                             />
                           </div>
                         </div>
@@ -985,6 +1217,7 @@ function Goals() {
                     <p className="text-[9px] font-semibold uppercase tracking-wider text-[#858BAA]">
                       Target deadline
                     </p>
+
                     <p className="mt-1.5 flex items-center gap-1.5 text-[11px] font-bold text-[#D4D6E8]">
                       <Clock3 size={13} className="text-[#A995FF]" />
                       {formatDate(goal.dueDate)}
@@ -1013,6 +1246,7 @@ function Goals() {
 
         <div className="flex-1">
           <p className="text-xs font-bold text-white">Keep your momentum</p>
+
           <p className="mt-1 text-[11px] text-[#9296B5]">
             Review key results regularly and update progress as your team
             achieves milestones.
@@ -1025,6 +1259,7 @@ function Goals() {
         </div>
       </div>
 
+      {/* Goal Modal */}
       {modalOpen && (
         <GoalModal
           goal={editingGoal}

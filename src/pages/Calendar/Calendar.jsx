@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import {
   ChevronLeft,
   ChevronRight,
@@ -11,7 +12,6 @@ import {
   X,
   CalendarCheck,
   ListTodo,
-  LayoutGrid,
   Users,
   FolderKanban,
   RefreshCw,
@@ -80,7 +80,6 @@ function normalizeDate(value) {
 
   if (typeof value === "string") {
     const trimmed = value.trim();
-
     const isoMatch = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})/);
 
     if (isoMatch) {
@@ -106,7 +105,6 @@ function readStorage(key) {
 
 const loadEvents = () => {
   const saved = readStorage(STORAGE_KEY);
-
   return Array.isArray(saved) ? saved : initialEvents;
 };
 
@@ -244,7 +242,12 @@ function Calendar() {
   });
 
   useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
+    } catch (error) {
+      console.error("Calendar storage error:", error);
+      toast.error("Unable to save calendar events. Storage may be full.");
+    }
   }, [events]);
 
   useEffect(() => {
@@ -349,7 +352,13 @@ function Calendar() {
   };
 
   const refreshCalendar = () => {
-    setAutomaticEvents(getAutomaticEvents());
+    try {
+      setAutomaticEvents(getAutomaticEvents());
+      toast.success("Calendar synced successfully.");
+    } catch (error) {
+      console.error("Calendar sync error:", error);
+      toast.error("Unable to sync workspace data.");
+    }
   };
 
   const openCreateModal = () => {
@@ -386,7 +395,10 @@ function Calendar() {
   const handleSave = (e) => {
     e.preventDefault();
 
-    if (!form.title.trim()) return;
+    if (!form.title.trim()) {
+      toast.error("Please enter an event title.");
+      return;
+    }
 
     if (editingEvent) {
       setEvents((current) =>
@@ -396,6 +408,8 @@ function Calendar() {
             : event,
         ),
       );
+
+      toast.success("Event updated successfully.");
     } else {
       setEvents((current) => [
         ...current,
@@ -405,6 +419,8 @@ function Calendar() {
           title: form.title.trim(),
         },
       ]);
+
+      toast.success("Event created successfully.");
     }
 
     setSelectedDate(form.date);
@@ -421,13 +437,60 @@ function Calendar() {
 
     if (!event) return;
 
-    if (!window.confirm("Are you sure you want to delete this event?")) {
-      return;
-    }
-
-    setEvents((current) => current.filter((event) => event.id !== id));
-
     setMenuEvent(null);
+
+    toast.custom(
+      (t) => (
+        <div className="w-[min(360px,calc(100vw-32px))] rounded-2xl border border-[#3A3C5C] bg-[#191A30] p-4 shadow-2xl shadow-black/40">
+          <div className="flex items-start gap-3">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-rose-500/15 text-rose-300">
+              <Trash2 size={19} />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <h3 className="text-sm font-bold text-white">Delete event?</h3>
+
+              <p className="mt-1 break-words text-xs leading-5 text-[#A2A6C0]">
+                Are you sure you want to delete{" "}
+                <span className="font-bold text-white">{event.title}</span>?
+                This action cannot be undone.
+              </p>
+            </div>
+          </div>
+
+          <div className="mt-4 flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => toast.dismiss(t.id)}
+              className="rounded-lg border border-[#343653] px-4 py-2.5 text-xs font-bold text-[#A2A6C0] transition hover:bg-[#292B48] hover:text-white"
+            >
+              Cancel
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                toast.dismiss(t.id);
+
+                setEvents((current) =>
+                  current.filter((item) => item.id !== id),
+                );
+
+                toast.success("Event deleted successfully.");
+              }}
+              className="flex items-center gap-2 rounded-lg bg-rose-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-rose-600"
+            >
+              <Trash2 size={13} />
+              Delete
+            </button>
+          </div>
+        </div>
+      ),
+      {
+        duration: Infinity,
+        position: "bottom-right",
+      },
+    );
   };
 
   const isToday = (date) => formatDate(date) === formatDate(today);
@@ -819,7 +882,9 @@ function Calendar() {
                 {selectedEvents.map((event) => (
                   <div
                     key={event.id}
-                    className="relative rounded-xl border border-[#343653] bg-[#22243D]/50 p-3 transition hover:border-[#49416F]"
+                    className={`relative rounded-xl border border-[#343653] bg-[#22243D]/50 p-3 transition hover:border-[#49416F] ${
+                      menuEvent === event.id ? "z-30" : "z-0"
+                    }`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -860,7 +925,7 @@ function Calendar() {
                           </button>
 
                           {menuEvent === event.id && (
-                            <div className="absolute right-0 top-8 z-20 w-36 rounded-xl border border-[#343653] bg-[#22243D] p-1 shadow-xl">
+                            <div className="absolute right-0 top-8 z-[100] w-36 rounded-xl border border-[#343653] bg-[#22243D] p-1 shadow-xl">
                               <button
                                 onClick={() => openEditModal(event)}
                                 className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-xs font-semibold text-[#C4C8DE] hover:bg-[#343653]"
