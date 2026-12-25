@@ -13,6 +13,7 @@ import Settings from "./pages/Settings/Settings";
 import TimeTracking from "./pages/TimeTracking/TimeTracking";
 import Goals from "./pages/Goals/Goals";
 import Documents from "./pages/Documents/Documents";
+import HelpSupport from "./pages/HelpSupport/HelpSupport";
 
 function App() {
   return (
@@ -63,6 +64,7 @@ function App() {
           <Route path="/team" element={<Team />} />
           <Route path="/reports" element={<Reports />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/help-support" element={<HelpSupport />} />
         </Route>
 
         <Route path="*" element={<Navigate to="/" replace />} />
